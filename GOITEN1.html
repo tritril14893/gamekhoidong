@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jackpot Học Đường - Gọi Tên Học Sinh 2D</title>
+    <style>
+        /* =====================================================================
+           1. BIẾN MÀU SẮC & PHONG CÁCH HOẠT HÌNH 2D (ZERO-DEPENDENCY)
+           ===================================================================== */
+        :root {
+            --outline: #1e293b;
+            --sky-top: #38bdf8;
+            --sky-mid: #7dd3fc;
+            --sky-bottom: #e0f2fe;
+            --red-main: #ef4444;
+            --red-dark: #b91c1c;
+            --yellow-main: #facc15;
+            --yellow-light: #fef08a;
+            --green-main: #22c55e;
+            --green-dark: #15803d;
+            --blue-main: #3b82f6;
+            --pink-main: #ec4899;
+            --white: #ffffff;
+            --slate-text: #475569;
+            --shadow-hard: 0 6px 0 var(--outline);
+            --shadow-hard-sm: 0 4px 0 var(--outline);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            color: var(--outline);
+            overflow-x: hidden;
+            background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 58%, var(--sky-bottom) 100%);
+        }
+
+        /* =====================================================================
+           2. NỀN BẦU TRỜI & MÂY TRÔI HOẠT HÌNH 2D
+           ===================================================================== */
+        .sky-backdrop {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .sun-cartoon {
+            position: absolute;
+            top: 4%;
+            right: 5%;
+            width: 96px;
+            height: 96px;
+            background: #fde047;
+            border: 4px solid var(--outline);
+            border-radius: 50%;
+            box-shadow: 0 0 0 14px rgba(253, 224, 71, 0.35);
+            animation: sunPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes sunPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+
+        .cloud {
+            position: absolute;
+            background: var(--white);
+            border: 4px solid var(--outline);
+            border-radius: 999px;
+            opacity: 0.92;
+            animation: drift linear infinite;
+        }
+
+        .cloud::before, .cloud::after {
+            content: "";
+            position: absolute;
+            background: var(--white);
+            border: 4px solid var(--outline);
+            border-radius: 50%;
+        }
+
+        .cloud::before {
+            width: 50%;
+            height: 120%;
+            top: -55%;
+            left: 16%;
+            border-bottom-color: transparent;
+        }
+
+        .cloud::after {
+            width: 36%;
+            height: 90%;
+            top: -38%;
+            right: 16%;
+            border-bottom-color: transparent;
+        }
+
+        .cloud-1 { width: 150px; height: 50px; top: 12%; left: -180px; animation-duration: 36s; }
+        .cloud-2 { width: 190px; height: 60px; top: 26%; left: -220px; animation-duration: 48s; animation-delay: -18s; }
+        .cloud-3 { width: 130px; height: 44px; top: 55%; left: -160px; animation-duration: 32s; animation-delay: -10s; }
+
+        @keyframes drift {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(calc(100vw + 300px)); }
+        }
+
+        .hills-bottom {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 90px;
+            background: #4ade80;
+            border-top: 4px solid var(--outline);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* =====================================================================
+           3. KHUNG BỐ CỤC CHÍNH & THANH ĐIỀU KHIỂN TRÊN CÙNG
+           ===================================================================== */
+        .app-shell {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px 20px;
+            gap: 12px;
+        }
+
+        .cartoon-box {
+            border: 4px solid var(--outline);
+            box-shadow: var(--shadow-hard);
+        }
+
+        .cartoon-box-sm {
+            border: 3px solid var(--outline);
+            box-shadow: var(--shadow-hard-sm);
+        }
+
+        .cartoon-btn {
+            border: 3px solid var(--outline);
+            box-shadow: 0 4px 0 var(--outline);
+            font-family: inherit;
+            font-weight: 900;
+            color: var(--outline);
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .cartoon-btn:hover:not(:disabled) {
+            filter: brightness(1.04);
+        }
+
+        .cartoon-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 var(--outline);
+        }
+
+        .cartoon-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .top-header {
+            width: 100%;
+            max-width: 1240px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-pill {
+            background: var(--yellow-main);
+            padding: 7px 14px;
+            border-radius: 18px;
+            font-weight: 900;
+            font-size: 1.05rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: 0.3px;
+        }
+
+        /* Bộ chuyển đổi chế độ Toàn trường / Từng lớp */
+        .mode-switcher {
+            display: inline-flex;
+            background: #e2e8f0;
+            border: 3px solid var(--outline);
+            border-radius: 18px;
+            padding: 3px;
+            gap: 3px;
+            box-shadow: 0 4px 0 var(--outline);
+        }
+
+        .mode-tab {
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-weight: 900;
+            font-size: 0.88rem;
+            padding: 6px 12px;
+            border-radius: 13px;
+            cursor: pointer;
+            color: var(--slate-text);
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .mode-tab.active {
+            background: var(--yellow-main);
+            color: var(--outline);
+            box-shadow: inset 0 0 0 2.5px var(--outline);
+        }
+
+        .class-toolbar {
+            display: none;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .class-toolbar.visible {
+            display: inline-flex;
+        }
+
+        .class-select-header {
+            font-family: inherit;
+            font-weight: 900;
+            font-size: 0.88rem;
+            padding: 7px 10px;
+            border: 3px solid var(--outline);
+            border-radius: 14px;
+            background: var(--yellow-light);
+            color: var(--outline);
+            box-shadow: 0 4px 0 var(--outline);
+            cursor: pointer;
+            max-width: 190px;
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ctrl-btn {
+            padding: 7px 12px;
+            border-radius: 14px;
+            font-size: 0.88rem;
+            background: var(--white);
+        }
+
+        .ctrl-btn.active-green { background: #86efac; }
+        .ctrl-btn.active-sky { background: #7dd3fc; }
+        .ctrl-btn.muted-state { background: #e2e8f0; color: #64748b; }
+
+        .badge-count {
+            background: var(--red-main);
+            color: var(--white);
+            font-size: 0.76rem;
+            padding: 1px 7px;
+            border-radius: 999px;
+            border: 2px solid var(--outline);
+        }
+
+        /* =====================================================================
+           4. MÁY XỔ SỐ JACKPOT HOẠT HÌNH 2D & CẦN GẠT
+           ===================================================================== */
+        .stage-center {
+            width: 100%;
+            max-width: 1060px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            gap: 14px;
+        }
+
+        .machine-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 880px;
+        }
+
+        .slot-machine {
+            position: relative;
+            width: 100%;
+            background: linear-gradient(180deg, #f87171 0%, var(--red-main) 25%, #dc2626 100%);
+            border-radius: 36px;
+            padding: 20px 24px 26px;
+            z-index: 2;
+        }
+
+        /* Bảng hiệu đỉnh máy */
+        .machine-marquee {
+            background: linear-gradient(180deg, #fef08a 0%, var(--yellow-main) 100%);
+            border: 4px solid var(--outline);
+            border-radius: 22px;
+            padding: 8px 18px;
+            text-align: center;
+            margin-bottom: 16px;
+            box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12);
+        }
+
+        .marquee-title {
+            font-size: clamp(1.25rem, 2.8vw, 2rem);
+            font-weight: 900;
+            color: var(--red-dark);
+            text-shadow: 2px 2px 0 var(--white);
+            letter-spacing: 1px;
+        }
+
+        /* Dãy đèn LED nhấp nháy */
+        .led-strip {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 10px;
+            margin-bottom: 14px;
+        }
+
+        .led-bulb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 3px solid var(--outline);
+            background: #fef08a;
+            box-shadow: 0 0 8px #fef08a;
+            animation: ledBlink 1.1s infinite alternate;
+        }
+
+        .led-bulb:nth-child(even) {
+            background: #38bdf8;
+            box-shadow: 0 0 8px #38bdf8;
+            animation-delay: 0.55s;
+        }
+
+        .slot-machine.spinning .led-bulb {
+            animation-duration: 0.22s;
+        }
+
+        @keyframes ledBlink {
+            0% { opacity: 0.45; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1.12); }
+        }
+
+        /* Khung chứa 3 ô quay */
+        .reels-housing {
+            background: #1e293b;
+            border: 4px solid var(--outline);
+            border-radius: 26px;
+            padding: 14px;
+            box-shadow: inset 0 6px 0 rgba(0, 0, 0, 0.35);
+        }
+
+        .reel-labels {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .reel-label {
+            text-align: center;
+            font-weight: 900;
+            font-size: clamp(0.85rem, 1.8vw, 1.15rem);
+            padding: 5px 8px;
+            border-radius: 12px;
+            border: 3px solid var(--outline);
+            color: var(--white);
+            letter-spacing: 0.6px;
+        }
+
+        .label-grade { background: #0284c7; }
+        .label-class { background: #db2777; }
+        .label-number { background: #d97706; }
+
+        .reels-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .reel-window {
+            height: 150px;
+            background: linear-gradient(180deg, #e2e8f0 0%, #ffffff 20%, #ffffff 80%, #e2e8f0 100%);
+            border: 4px solid var(--outline);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 8px 12px rgba(15, 23, 42, 0.14), inset 0 -8px 12px rgba(15, 23, 42, 0.14);
+        }
+
+        .reel-window.reel-locked {
+            animation: reelBounce 0.32s ease-out;
+            border-color: #facc15;
+            box-shadow: 0 0 0 3px var(--outline), inset 0 0 14px rgba(250, 204, 21, 0.35);
+        }
+
+        @keyframes reelBounce {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+
+        .reel-strip {
+            display: flex;
+            flex-direction: column;
+            will-change: transform;
+        }
+
+        .reel-item {
+            height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 10px;
+            line-height: 1.12;
+            font-weight: 900;
+            flex-shrink: 0;
+            letter-spacing: 0.5px;
+            word-break: break-word;
+        }
+
+        #reelGrade { font-size: clamp(3.2rem, 6.5vw, 5rem); color: #0284c7; }
+        #reelClass { font-size: clamp(2.5rem, 5.5vw, 4.2rem); color: #db2777; }
+        #reelNumber { font-size: clamp(3.2rem, 6.5vw, 5rem); color: #d97706; }
+
+        .class-mode-reels #reelGrade,
+        .class-mode-reels #reelClass,
+        .class-mode-reels #reelNumber {
+            font-size: clamp(1.6rem, 3.6vw, 2.8rem);
+        }
+
+        /* Cần gạt 2D bên phải máy */
+        .lever-container {
+            position: relative;
+            width: 58px;
+            height: 190px;
+            margin-left: -6px;
+            z-index: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+
+        .lever-base {
+            width: 28px;
+            height: 68px;
+            background: #94a3b8;
+            border: 4px solid var(--outline);
+            border-left: none;
+            border-radius: 0 16px 16px 0;
+            box-shadow: 0 5px 0 var(--outline);
+        }
+
+        .lever-arm {
+            position: absolute;
+            left: 18px;
+            bottom: 92px;
+            width: 14px;
+            height: 100px;
+            background: #cbd5e1;
+            border: 4px solid var(--outline);
+            border-radius: 10px;
+            transform-origin: bottom center;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .lever-knob {
+            position: absolute;
+            top: -26px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 44px;
+            height: 44px;
+            background: radial-gradient(circle at 32% 30%, #fca5a5, #ef4444 60%, #b91c1c);
+            border: 4px solid var(--outline);
+            border-radius: 50%;
+            box-shadow: 0 4px 0 var(--outline);
+        }
+
+        .lever-container.lever-pulled .lever-arm {
+            transform: rotate(52deg) scaleY(0.86);
+        }
+
+        /* Khu vực nút QUAY NGAY */
+        .action-bar {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .btn-spin-main {
+            background: linear-gradient(180deg, #4ade80 0%, var(--green-main) 65%, var(--green-dark) 100%);
+            color: var(--white);
+            font-size: clamp(1.35rem, 2.8vw, 1.9rem);
+            padding: 14px 44px;
+            border-radius: 999px;
+            border: 4px solid var(--outline);
+            box-shadow: 0 7px 0 var(--outline);
+            text-shadow: 2px 2px 0 var(--outline);
+            letter-spacing: 1px;
+        }
+
+        .btn-spin-main:active:not(:disabled) {
+            transform: translateY(5px);
+            box-shadow: 0 2px 0 var(--outline);
+        }
+
+        .status-pill {
+            background: rgba(255, 255, 255, 0.92);
+            border: 3px solid var(--outline);
+            border-radius: 999px;
+            padding: 6px 16px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--outline);
+            text-align: center;
+            box-shadow: 0 3px 0 var(--outline);
+        }
+
+        /* =====================================================================
+           5. MODAL (KẾT QUẢ, LỊCH SỬ, CÀI ĐẶT, DANH SÁCH LỚP)
+           ===================================================================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-overlay.open {
+            display: flex;
+            animation: fadeIn 0.18s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-card {
+            background: var(--white);
+            border-radius: 28px;
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: popIn 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.86); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .panel-card { max-width: 680px; }
+        .roster-card { max-width: 820px; }
+
+        .panel-header {
+            background: var(--yellow-main);
+            border-bottom: 4px solid var(--outline);
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-close-x {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: #f87171;
+            color: var(--white);
+            font-size: 1.1rem;
+        }
+
+        .panel-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .panel-footer {
+            background: #f8fafc;
+            border-top: 4px solid var(--outline);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Popup kết quả */
+        .result-card {
+            text-align: center;
+            background: linear-gradient(180deg, #fef9c3 0%, #ffffff 35%);
+            padding: 24px 20px;
+        }
+
+        .result-trophy {
+            font-size: 3.4rem;
+            line-height: 1;
+            margin-bottom: 8px;
+            animation: trophyBounce 0.7s infinite alternate;
+        }
+
+        @keyframes trophyBounce {
+            from { transform: translateY(0) rotate(-4deg); }
+            to { transform: translateY(-8px) rotate(4deg); }
+        }
+
+        .result-title {
+            font-size: 1.35rem;
+            font-weight: 900;
+            color: #b45309;
+            margin-bottom: 14px;
+        }
+
+        .result-display-box {
+            background: var(--white);
+            border: 4px solid var(--outline);
+            border-radius: 22px;
+            padding: 18px 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 5px 0 var(--outline);
+        }
+
+        .res-class {
+            font-size: clamp(1.3rem, 3vw, 1.8rem);
+            font-weight: 900;
+            color: #0284c7;
+        }
+
+        .res-divider {
+            height: 3px;
+            background: #e2e8f0;
+            margin: 10px auto;
+            width: 65%;
+            border-radius: 99px;
+        }
+
+        .res-number {
+            font-size: clamp(1.8rem, 4.2vw, 2.5rem);
+            font-weight: 900;
+            color: var(--red-dark);
+        }
+
+        .res-fullname {
+            font-size: clamp(1.75rem, 4.2vw, 2.6rem);
+            font-weight: 900;
+            color: var(--red-dark);
+            line-height: 1.2;
+        }
+
+        .res-sub-info {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #0369a1;
+            margin-top: 6px;
+        }
+
+        .result-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Thành phần Cài đặt */
+        .setting-section {
+            background: #f8fafc;
+            border: 3px solid var(--outline);
+            border-radius: 18px;
+            padding: 12px 14px;
+        }
+
+        .setting-section-title {
+            font-weight: 900;
+            font-size: 0.98rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .grade-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 10px;
+            background: var(--white);
+            border: 2.5px solid var(--outline);
+            border-radius: 14px;
+            margin-bottom: 8px;
+        }
+
+        .grade-row:last-child { margin-bottom: 0; }
+
+        .grade-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .grade-toggle-label input {
+            width: 20px;
+            height: 20px;
+            accent-color: #16a34a;
+            cursor: pointer;
+        }
+
+        .stepper {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .step-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: #e2e8f0;
+            font-size: 1.1rem;
+        }
+
+        .step-val {
+            min-width: 64px;
+            text-align: center;
+            font-weight: 900;
+            font-size: 0.95rem;
+        }
+
+        .preview-pill {
+            background: #dbeafe;
+            border: 2px solid var(--outline);
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #1d4ed8;
+            min-width: 96px;
+            text-align: center;
+        }
+
+        .inline-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .text-input {
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 0.92rem;
+            padding: 7px 10px;
+            border: 3px solid var(--outline);
+            border-radius: 12px;
+            background: var(--white);
+            color: var(--outline);
+        }
+
+        .prefix-chip {
+            padding: 5px 11px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            background: var(--white);
+        }
+
+        .prefix-chip.active {
+            background: var(--yellow-main);
+        }
+
+        .range-slider {
+            accent-color: #4f46e5;
+            cursor: pointer;
+        }
+
+        /* Lịch sử */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 52vh;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            background: #f8fafc;
+            border: 3px solid var(--outline);
+            border-radius: 14px;
+        }
+
+        .history-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .history-idx {
+            background: var(--yellow-main);
+            border: 2px solid var(--outline);
+            border-radius: 8px;
+            padding: 2px 7px;
+            font-weight: 900;
+            font-size: 0.8rem;
+        }
+
+        .history-class {
+            font-weight: 900;
+            color: #0284c7;
+            font-size: 0.98rem;
+        }
+
+        .history-stt {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 2px solid var(--outline);
+            border-radius: 8px;
+            padding: 2px 8px;
+            font-weight: 900;
+            font-size: 0.82rem;
+        }
+
+        .history-time {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--slate-text);
+        }
+
+        /* Bảng quản lý danh sách lớp */
+        .roster-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr;
+            gap: 14px;
+        }
+
+        .roster-textarea {
+            width: 100%;
+            min-height: 190px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.92rem;
+            padding: 10px;
+            border: 3px solid var(--outline);
+            border-radius: 14px;
+            resize: vertical;
+            color: var(--outline);
+            background: var(--white);
+            user-select: text;
+        }
+
+        .roster-table-wrap {
+            max-height: 255px;
+            overflow-y: auto;
+            border: 3px solid var(--outline);
+            border-radius: 14px;
+            background: var(--white);
+        }
+
+        .roster-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .roster-table th {
+            position: sticky;
+            top: 0;
+            background: #fde047;
+            padding: 7px 6px;
+            border-bottom: 3px solid var(--outline);
+            font-weight: 900;
+            text-align: left;
+        }
+
+        .roster-table td {
+            padding: 6px;
+            border-bottom: 1.5px solid #e2e8f0;
+            font-weight: 700;
+        }
+
+        .roster-table tr:nth-child(even) td { background: #f8fafc; }
+        .roster-table tr.called-row td { opacity: 0.5; text-decoration: line-through; }
+
+        .upload-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 12px;
+            background: #38bdf8;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        /* Canvas pháo giấy */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        /* Toast thông báo */
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%) translateY(90px);
+            background: var(--outline);
+            color: var(--white);
+            font-weight: 800;
+            font-size: 0.92rem;
+            padding: 10px 20px;
+            border-radius: 999px;
+            border: 3px solid var(--yellow-main);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+            z-index: 80;
+            opacity: 0;
+            transition: transform 0.25s ease, opacity 0.25s ease;
+            text-align: center;
+            max-width: 90vw;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* =====================================================================
+           6. RESPONSIVE (TV 16:9 & ĐIỆN THOẠI)
+           ===================================================================== */
+        @media (min-width: 1280px) {
+            .reel-window, .reel-item { height: 175px; }
+        }
+
+        @media (max-width: 768px) {
+            .lever-container { display: none; }
+            .slot-machine { padding: 14px 14px 20px; border-radius: 26px; }
+            .reel-window, .reel-item { height: 118px; }
+            .reels-grid, .reel-labels { gap: 8px; }
+            .roster-grid { grid-template-columns: 1fr; }
+            .grade-row { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Nền bầu trời hoạt hình 2D -->
+    <div class="sky-backdrop">
+        <div class="sun-cartoon"></div>
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+    </div>
+    <div class="hills-bottom"></div>
+
+    <!-- Canvas pháo giấy -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Nội dung chính -->
+    <div class="app-shell">
+        <!-- Thanh điều khiển trên cùng -->
+        <header class="top-header">
+            <div class="brand-group">
+                <div class="brand-pill cartoon-box-sm">
+                    <span style="font-size: 1.3rem;">🏫</span>
+                    <span>JACKPOT HỌC ĐƯỜNG</span>
+                </div>
+
+                <!-- Chuyển chế độ Toàn trường / Từng lớp -->
+                <div class="mode-switcher" role="tablist" aria-label="Chế độ quay">
+                    <button id="tabSchool" onclick="switchMode('school')" class="mode-tab active" role="tab">
+                        <span>🏫</span><span>Toàn trường</span>
+                    </button>
+                    <button id="tabClass" onclick="switchMode('class')" class="mode-tab" role="tab">
+                        <span>👩‍🏫</span><span>Từng lớp</span>
+                    </button>
+                </div>
+
+                <!-- Thanh chọn lớp nhanh (chế độ Từng lớp) -->
+                <div id="classToolbar" class="class-toolbar">
+                    <select id="headerClassSelect" onchange="selectActiveClass(this.value)" class="class-select-header" title="Chọn lớp đang gọi"></select>
+                    <button onclick="openModal('rosterModal')" class="cartoon-btn ctrl-btn" style="background: #f472b6;" title="Quản lý & Tải danh sách học sinh">
+                        <span>📋</span><span>Nhập DS</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                <button id="btnNoRepeat" onclick="toggleNoRepeat()" class="cartoon-btn ctrl-btn active-green" title="Không gọi trùng học sinh đã gọi">
+                    <span>🚫</span><span>Không trùng</span>
+                </button>
+                <button id="btnSfx" onclick="toggleSfx()" class="cartoon-btn ctrl-btn active-sky" title="Bật/Tắt hiệu ứng âm thanh">
+                    <span>🔊</span><span>Âm thanh</span>
+                </button>
+                <button id="btnVoice" onclick="toggleVoice()" class="cartoon-btn ctrl-btn active-sky" title="Bật/Tắt giọng đọc tiếng Việt">
+                    <span>🗣️</span><span>Giọng đọc</span>
+                </button>
+                <button onclick="openModal('historyModal')" class="cartoon-btn ctrl-btn" title="Xem lịch sử đã gọi">
+                    <span>📜</span><span>Lịch sử</span>
+                    <span id="historyBadge" class="badge-count">0</span>
+                </button>
+                <button onclick="openModal('settingsModal')" class="cartoon-btn ctrl-btn" title="Cài đặt khối, lớp, giọng đọc">
+                    <span>⚙️</span><span>Cài đặt</span>
+                </button>
+                <button id="btnFullscreen" onclick="toggleFullscreen()" class="cartoon-btn ctrl-btn" title="Toàn màn hình (TV / Máy chiếu)">
+                    <span>🖥️</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Máy xổ số Jackpot 2D ở trung tâm -->
+        <main class="stage-center">
+            <div class="machine-wrapper">
+                <section id="slotMachine" class="slot-machine cartoon-box">
+                    <div class="machine-marquee">
+                        <div class="marquee-title">✨ VÒNG QUAY GỌI TÊN MAY MẮN ✨</div>
+                    </div>
+
+                    <!-- Dãy đèn LED -->
+                    <div class="led-strip" aria-hidden="true">
+                        <span class="led-bulb"></span><span class="led-bulb"></span>
+                        <span class="led-bulb"></span><span class="led-bulb"></span>
+                        <span class="led-bulb"></span><span class="led-bulb"></span>
+                        <span class="led-bulb"></span><span class="led-bulb"></span>
+                        <span class="led-bulb"></span><span class="led-bulb"></span>
+                    </div>
+
+                    <!-- Khung 3 ô quay -->
+                    <div id="reelsHousing" class="reels-housing">
+                        <div class="reel-labels">
+                            <div id="labelReel1" class="reel-label label-grade">KHỐI</div>
+                            <div id="labelReel2" class="reel-label label-class">LỚP</div>
+                            <div id="labelReel3" class="reel-label label-number">SỐ THỨ TỰ</div>
+                        </div>
+
+                        <div class="reels-grid">
+                            <div id="winGrade" class="reel-window">
+                                <div id="reelGrade" class="reel-strip"><div class="reel-item">6</div></div>
+                            </div>
+                            <div id="winClass" class="reel-window">
+                                <div id="reelClass" class="reel-strip"><div class="reel-item">A1</div></div>
+                            </div>
+                            <div id="winNumber" class="reel-window">
+                                <div id="reelNumber" class="reel-strip"><div class="reel-item">01</div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nút QUAY NGAY -->
+                    <div class="action-bar">
+                        <button id="btnSpin" onclick="startSpin()" class="cartoon-btn btn-spin-main">
+                            <span>🎰</span><span>QUAY NGAY!</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Cần gạt 2D bên phải máy -->
+                <div id="leverContainer" class="lever-container" onclick="startSpin()" title="Kéo cần gạt để quay">
+                    <div class="lever-base"></div>
+                    <div class="lever-arm">
+                        <div class="lever-knob"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh trạng thái phạm vi quay -->
+            <div id="activeRangeText" class="status-pill">Đang tải...</div>
+        </main>
+    </div>
+
+    <!-- MODAL 1: KẾT QUẢ CHÚC MỪNG -->
+    <div id="resultModal" class="modal-overlay" onclick="if(event.target===this) closeModal('resultModal')">
+        <div class="modal-card result-card cartoon-box">
+            <div class="result-trophy">🏆</div>
+            <div class="result-title">XIN CHÚC MỪNG HỌC SINH MAY MẮN!</div>
+            <div class="result-display-box">
+                <div id="resultClassDisplay" class="res-class">LỚP 7A3</div>
+                <div class="res-divider"></div>
+                <div id="resultNumberDisplay" class="res-number">SỐ THỨ TỰ: 15</div>
+                <div id="resultSubInfo" class="res-sub-info" style="display: none;"></div>
+            </div>
+            <div class="result-actions">
+                <button onclick="replayLastVoice()" class="cartoon-btn" style="background: #7dd3fc; padding: 10px 18px; border-radius: 16px; font-size: 0.95rem;">
+                    <span>🗣️</span><span>Đọc lại</span>
+                </button>
+                <button onclick="closeModal('resultModal')" class="cartoon-btn" style="background: #4ade80; padding: 10px 26px; border-radius: 16px; font-size: 0.98rem;">
+                    <span>👍</span><span>Tiếp tục</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: LỊCH SỬ ĐÃ GỌI -->
+    <div id="historyModal" class="modal-overlay" onclick="if(event.target===this) closeModal('historyModal')">
+        <div class="modal-card panel-card cartoon-box">
+            <div class="panel-header">
+                <h2 class="panel-title"><span>📜</span> Lịch Sử Đã Gọi</h2>
+                <button onclick="closeModal('historyModal')" class="cartoon-btn btn-close-x">✕</button>
+            </div>
+            <div class="panel-body">
+                <div id="historyList" class="history-list"></div>
+            </div>
+            <div class="panel-footer">
+                <div id="clearConfirmArea" class="inline-controls">
+                    <button onclick="askClearHistory()" class="cartoon-btn" style="background: #fca5a5; padding: 8px 14px; border-radius: 12px; font-size: 0.88rem;">
+                        🗑️ Xóa lịch sử
+                    </button>
+                </div>
+                <button onclick="closeModal('historyModal')" class="cartoon-btn" style="background: #7dd3fc; padding: 8px 20px; border-radius: 12px; font-size: 0.92rem;">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: CÀI ĐẶT TOÀN TRƯỜNG & GIỌNG ĐỌC -->
+    <div id="settingsModal" class="modal-overlay" onclick="if(event.target===this) closeModal('settingsModal')">
+        <div class="modal-card panel-card cartoon-box">
+            <div class="panel-header">
+                <h2 class="panel-title"><span>⚙️</span> Cài Đặt Hệ Thống</h2>
+                <button onclick="closeModal('settingsModal')" class="cartoon-btn btn-close-x">✕</button>
+            </div>
+            <div class="panel-body">
+                <div id="settingsError" style="display: none; background: #fee2e2; color: #b91c1c; border: 3px solid #ef4444; border-radius: 12px; padding: 8px 12px; font-weight: 800;"></div>
+
+                <!-- Lối tắt Danh sách lớp -->
+                <div class="setting-section" style="background: #fdf2f8;">
+                    <div class="setting-section-title" style="margin-bottom: 0;">
+                        <span>👩‍🏫 Danh sách học sinh (Chế độ Từng lớp)</span>
+                        <button type="button" onclick="closeModal('settingsModal'); openModal('rosterModal');" class="cartoon-btn" style="background: #f472b6; padding: 6px 14px; border-radius: 12px; font-size: 0.86rem;">
+                            📋 Mở Danh Sách Lớp
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 1. Số lượng lớp riêng theo từng khối -->
+                <div class="setting-section">
+                    <div class="setting-section-title">
+                        <span>🏫 1. Số lượng lớp theo từng khối (1 – 15 lớp)</span>
+                    </div>
+                    <div id="gradeConfigContainer"></div>
+                </div>
+
+                <!-- 2. Tiền tố lớp & Sĩ số tối đa -->
+                <div class="setting-section">
+                    <div class="setting-section-title">
+                        <span>🏷️ 2. Tiền tố tên lớp & Số thứ tự tối đa</span>
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <div style="font-weight: 800; font-size: 0.88rem; margin-bottom: 6px;">Tiền tố lớp (VD: A → 7A1, để trống → 7/1):</div>
+                        <div class="inline-controls">
+                            <button type="button" id="chipA" onclick="setTempPrefix('A')" class="cartoon-btn prefix-chip">A (7A1)</button>
+                            <button type="button" id="chipB" onclick="setTempPrefix('B')" class="cartoon-btn prefix-chip">B (7B1)</button>
+                            <button type="button" id="chipNone" onclick="setTempPrefix('')" class="cartoon-btn prefix-chip">Trống (7/1)</button>
+                            <input type="text" id="customPrefixInput" maxlength="4" oninput="setTempPrefix(this.value)" class="text-input" style="width: 82px;" placeholder="Khác...">
+                        </div>
+                    </div>
+                    <div>
+                        <div style="font-weight: 800; font-size: 0.88rem; margin-bottom: 4px;">
+                            Số thứ tự học sinh tối đa: <span id="maxNumberLabel" style="color: #d97706;">45</span>
+                        </div>
+                        <div class="inline-controls">
+                            <input type="range" id="maxNumberRange" min="10" max="60" value="45" oninput="syncMaxNumber(this.value)" class="range-slider" style="flex: 1;">
+                            <input type="number" id="maxNumberInput" min="1" max="60" value="45" oninput="syncMaxNumber(this.value)" class="text-input" style="width: 74px;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Giọng đọc tiếng Việt -->
+                <div class="setting-section">
+                    <div class="setting-section-title">
+                        <span>🗣️ 3. Giọng đọc tiếng Việt</span>
+                        <button type="button" onclick="testVoiceSample()" class="cartoon-btn" style="background: #7dd3fc; padding: 5px 12px; border-radius: 10px; font-size: 0.84rem;">
+                            ▶️ Nghe thử giọng
+                        </button>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <label for="voiceSelect" style="display: block; font-weight: 800; font-size: 0.86rem; margin-bottom: 4px;">Chọn giọng đọc:</label>
+                        <select id="voiceSelect" class="text-input" style="width: 100%;"></select>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <div style="font-weight: 800; font-size: 0.86rem; margin-bottom: 4px;">
+                            Tốc độ đọc: <span id="voiceRateLabel" style="color: #4f46e5;">1.0x</span>
+                        </div>
+                        <input type="range" id="voiceRateRange" min="0.7" max="1.5" step="0.05" value="1.0" oninput="syncVoiceRate(this.value)" class="range-slider" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label for="voiceGreetingInput" style="display: block; font-weight: 800; font-size: 0.86rem; margin-bottom: 6px;">Câu chào trước khi đọc:</label>
+                        <div class="inline-controls" style="margin-bottom: 6px;">
+                            <button type="button" onclick="setGreetingPreset('Xin chúc mừng')" class="cartoon-btn prefix-chip">Xin chúc mừng</button>
+                            <button type="button" onclick="setGreetingPreset('Mời bạn')" class="cartoon-btn prefix-chip">Mời bạn</button>
+                            <button type="button" onclick="setGreetingPreset('Xin mời em')" class="cartoon-btn prefix-chip">Xin mời em</button>
+                        </div>
+                        <input type="text" id="voiceGreetingInput" class="text-input" style="width: 100%;" placeholder="VD: Xin chúc mừng">
+                    </div>
+                </div>
+            </div>
+            <div class="panel-footer">
+                <button type="button" onclick="resetDefaultSettings()" class="cartoon-btn" style="background: #e2e8f0; padding: 8px 14px; border-radius: 12px; font-size: 0.86rem;">
+                    ↺ Mặc định
+                </button>
+                <div class="inline-controls">
+                    <button type="button" onclick="closeModal('settingsModal')" class="cartoon-btn" style="background: #e2e8f0; padding: 8px 14px; border-radius: 12px; font-size: 0.9rem;">Hủy</button>
+                    <button type="button" onclick="saveSettings()" class="cartoon-btn" style="background: #4ade80; padding: 8px 20px; border-radius: 12px; font-size: 0.92rem;">💾 Lưu cài đặt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: QUẢN LÝ & NHẬP DANH SÁCH LỚP (CHẾ ĐỘ TỪNG LỚP) -->
+    <div id="rosterModal" class="modal-overlay" onclick="if(event.target===this) closeModal('rosterModal')">
+        <div class="modal-card panel-card roster-card cartoon-box">
+            <div class="panel-header">
+                <h2 class="panel-title"><span>📋</span> Danh Sách Học Sinh Từng Lớp</h2>
+                <button onclick="closeModal('rosterModal')" class="cartoon-btn btn-close-x">✕</button>
+            </div>
+            <div class="panel-body">
+                <!-- Thanh quản lý nhiều lớp -->
+                <div class="setting-section" style="padding: 10px 12px; background: #fefce8;">
+                    <div class="inline-controls" style="justify-content: space-between;">
+                        <div class="inline-controls">
+                            <span style="font-weight: 900;">Chọn lớp:</span>
+                            <select id="rosterClassSelect" onchange="selectActiveClass(this.value); renderRosterModal();" class="text-input" style="min-width: 160px;"></select>
+                        </div>
+                        <div class="inline-controls">
+                            <button type="button" onclick="createNewClass()" class="cartoon-btn" style="background: #4ade80; padding: 6px 12px; border-radius: 12px; font-size: 0.84rem;">➕ Thêm lớp</button>
+                            <button type="button" onclick="startRenameClass()" class="cartoon-btn" style="background: #fde047; padding: 6px 12px; border-radius: 12px; font-size: 0.84rem;">✏️ Đổi tên</button>
+                            <button type="button" onclick="deleteActiveClass()" class="cartoon-btn" style="background: #f87171; color: #fff; padding: 6px 12px; border-radius: 12px; font-size: 0.84rem;">🗑️ Xóa lớp</button>
+                        </div>
+                    </div>
+                    <!-- Đổi tên lớp inline -->
+                    <div id="renameClassBox" style="display: none; margin-top: 8px; gap: 6px; align-items: center;">
+                        <input type="text" id="renameClassInput" class="text-input" style="flex: 1;" placeholder="Nhập tên lớp mới (VD: Lớp 8A2)...">
+                        <button type="button" onclick="confirmRenameClass()" class="cartoon-btn" style="background: #a3e635; padding: 6px 12px; border-radius: 12px; font-size: 0.84rem;">Lưu tên</button>
+                        <button type="button" onclick="cancelRenameClass()" class="cartoon-btn" style="background: #e2e8f0; padding: 6px 10px; border-radius: 12px; font-size: 0.84rem;">Hủy</button>
+                    </div>
+                </div>
+
+                <!-- 2 cột: Nhập/Tải file & Xem trước -->
+                <div class="roster-grid">
+                    <div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 6px; flex-wrap: wrap;">
+                            <span style="font-weight: 900; font-size: 0.94rem;">📥 Nhập hoặc tải file lên:</span>
+                            <label class="cartoon-btn upload-label">
+                                <span>📂 Tải .TXT / .CSV</span>
+                                <input type="file" id="rosterFileInput" accept=".txt,.csv,text/plain,text/csv" onchange="handleRosterFileUpload(event)" style="display: none;">
+                            </label>
+                        </div>
+                        <textarea id="rosterTextarea" class="roster-textarea" placeholder="Dán danh sách học sinh vào đây (mỗi dòng 1 tên, hỗ trợ copy từ Excel/Word/Zalo)...&#10;VD:&#10;1. Nguyễn Ngọc Minh Anh&#10;2, Trần Văn Khang&#10;Lê Vy"></textarea>
+                        <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span style="font-size: 0.78rem; font-weight: 700; color: var(--slate-text);">Tự lọc STT & tách Họ - Lót - Tên</span>
+                            <button type="button" onclick="applyRosterTextarea()" class="cartoon-btn" style="background: #a3e635; padding: 8px 16px; border-radius: 14px; font-size: 0.88rem;">
+                                ✅ Cập nhật danh sách
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                            <span style="font-weight: 900; font-size: 0.94rem;">👀 Xem trước đã tách:</span>
+                            <span id="rosterStatsBadge" class="preview-pill" style="min-width: auto;">0 HS</span>
+                        </div>
+                        <div class="roster-table-wrap">
+                            <table class="roster-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 38px;">STT</th>
+                                        <th>Họ</th>
+                                        <th>Chữ lót</th>
+                                        <th>Tên</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rosterPreviewBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-footer">
+                <button type="button" onclick="loadSampleRosterIntoActive()" class="cartoon-btn" style="background: #e2e8f0; padding: 8px 14px; border-radius: 12px; font-size: 0.86rem;">
+                    ✨ Nạp danh sách mẫu
+                </button>
+                <button type="button" onclick="closeModal('rosterModal')" class="cartoon-btn" style="background: #7dd3fc; padding: 8px 20px; border-radius: 12px; font-size: 0.92rem;">
+                    Xong
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo Toast -->
+    <div id="toastMessage" class="toast"></div>
+
+    <script>
+        /* =====================================================================
+           1. HỆ THỐNG ÂM THANH 2D (WEB AUDIO API - AN TOÀN TRONG IFRAME)
+           ===================================================================== */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+            }
+
+            init() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!this.ctx) {
+                        this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx.state === 'suspended') {
+                        this.ctx.resume().catch(() => {});
+                    }
+                } catch (e) {}
+            }
+
+            playTone(freq, type, duration, volume = 0.14, delay = 0) {
+                if (!state.config.sfxEnabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime + delay;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {}
+            }
+
+            playLever() {
+                if (!state.config.sfxEnabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(280, now);
+                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.18);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } catch (e) {}
+            }
+
+            playTick(freq = 600) {
+                this.playTone(freq, 'triangle', 0.045, 0.08);
+            }
+
+            playStop(stepIndex) {
+                const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+                const f = notes[stepIndex] || 783.99;
+                this.playTone(f, 'sine', 0.24, 0.18);
+                this.playTone(f * 1.5, 'triangle', 0.18, 0.08, 0.03);
+            }
+
+            playWin() {
+                const melody = [
+                    { f: 523.25, d: 0.14, t: 0.0 },
+                    { f: 659.25, d: 0.14, t: 0.12 },
+                    { f: 783.99, d: 0.14, t: 0.24 },
+                    { f: 1046.5, d: 0.42, t: 0.36 }
+                ];
+                melody.forEach(n => this.playTone(n.f, 'triangle', n.d, 0.16, n.t));
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /* =====================================================================
+           2. HỆ THỐNG GIỌNG ĐỌC TIẾNG VIỆT (WEB SPEECH API - AN TOÀN)
+           ===================================================================== */
+        class VoiceEngine {
+            constructor() {
+                this.supported = false;
+                this.voices = [];
+                try {
+                    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                        this.supported = true;
+                        this.loadVoices();
+                        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+                            window.speechSynthesis.onvoiceschanged = () => {
+                                this.loadVoices();
+                                populateVoiceSelect();
+                            };
+                        }
+                    }
+                } catch (e) {
+                    this.supported = false;
+                }
+            }
+
+            loadVoices() {
+                if (!this.supported) return;
+                try {
+                    this.voices = window.speechSynthesis.getVoices() || [];
+                } catch (e) {
+                    this.voices = [];
+                }
+            }
+
+            getBestVoice(preferredURI = '') {
+                if (!this.voices.length) this.loadVoices();
+                if (preferredURI) {
+                    const exact = this.voices.find(v => v.voiceURI === preferredURI);
+                    if (exact) return exact;
+                }
+                const viVoice = this.voices.find(v => (v.lang || '').toLowerCase().startsWith('vi'));
+                return viVoice || this.voices[0] || null;
+            }
+
+            formatClassForSpeech(grade, classNum, prefix) {
+                const p = (prefix || '').trim();
+                if (!p) return `${grade} gạch ${classNum}`;
+                return `${grade} ${p} ${classNum}`;
+            }
+
+            buildSpeechText(grade, classNum, prefix, number, greeting) {
+                const greet = (greeting || 'Xin chúc mừng').trim();
+                const spokenClass = this.formatClassForSpeech(grade, classNum, prefix);
+                const spokenNum = String(parseInt(number, 10));
+                return `${greet}! Học sinh số ${spokenNum}, lớp ${spokenClass}!`;
+            }
+
+            buildClassSpeechText(fullName, greeting) {
+                const greet = (greeting || 'Xin chúc mừng').trim();
+                const hasPronoun = /(bạn|em|học sinh)$/i.test(greet);
+                return hasPronoun ? `${greet} ${fullName}!` : `${greet} bạn ${fullName}!`;
+            }
+
+            speak(text, rate = 1.0, preferredURI = '') {
+                if (!this.supported) return;
+                try {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(text);
+                    const voice = this.getBestVoice(preferredURI);
+                    if (voice) {
+                        utter.voice = voice;
+                        utter.lang = voice.lang || 'vi-VN';
+                    } else {
+                        utter.lang = 'vi-VN';
+                    }
+                    utter.rate = Math.max(0.7, Math.min(1.5, parseFloat(rate) || 1.0));
+                    utter.pitch = 1.05;
+                    window.speechSynthesis.speak(utter);
+                } catch (e) {}
+            }
+
+            stop() {
+                if (!this.supported) return;
+                try {
+                    window.speechSynthesis.cancel();
+                } catch (e) {}
+            }
+        }
+
+        const voiceEngine = new VoiceEngine();
+
+        /* =====================================================================
+           3. TRẠNG THÁI, TÁCH HỌ TÊN & LƯU TRỮ LOCALSTORAGE AN TOÀN
+           ===================================================================== */
+        const STORAGE_KEY = 'jackpot_hoc_duong_v4';
+        const GRADES = [6, 7, 8, 9];
+
+        const SAMPLE_NAMES = [
+            'Nguyễn Ngọc Minh Anh',
+            'Trần Văn Khang',
+            'Lê Thị Bảo Ngọc',
+            'Phạm Hoàng Gia Huy',
+            'Huỳnh Tấn Phát',
+            'Võ Thị Thảo Vy',
+            'Đặng Quốc Bảo',
+            'Bùi Nguyễn Khánh Linh',
+            'Đỗ Minh Quân',
+            'Hồ Thị Thanh Trúc',
+            'Ngô Gia Phúc',
+            'Dương Ngọc Hân',
+            'Lý Hoàng Nam',
+            'Phan Thị Phương Nghi',
+            'Vũ Đức Anh',
+            'Trương Nguyễn Thảo Nhi',
+            'Nguyễn An',
+            'Trần Khánh Duy'
+        ];
+
+        function parseStudentName(rawLine) {
+            let line = String(rawLine || '').replace(/^\uFEFF/, '').trim();
+            if (!line) return null;
+
+            line = line.replace(/^["']+|["']+$/g, '').trim();
+            if (/^\d+\s*[,;\t]/.test(line)) {
+                const parts = line.split(/[,;\t]+/).map(s => s.replace(/^["']+|["']+$/g, '').trim()).filter(Boolean);
+                if (parts.length >= 2) line = parts[1];
+            } else {
+                line = line.replace(/^\d+\s*[.):\-]\s*/, '').trim();
+            }
+
+            if (/^(stt|họ và tên|họ tên|tên học sinh|full\s*name)$/i.test(line)) return null;
+
+            line = line.replace(/\s+/g, ' ').trim();
+            if (!line) return null;
+
+            const words = line.split(' ');
+            let ho = '—', lot = '—', ten = '';
+
+            if (words.length >= 3) {
+                ho = words[0];
+                ten = words[words.length - 1];
+                lot = words.slice(1, -1).join(' ');
+            } else if (words.length === 2) {
+                ho = words[0];
+                lot = '—';
+                ten = words[1];
+            } else {
+                ho = '—';
+                lot = '—';
+                ten = words[0];
+            }
+
+            return { fullName: line, ho, lot, ten };
+        }
+
+        function parseRosterText(text) {
+            return String(text || '').split(/\r?\n/).map(parseStudentName).filter(Boolean);
+        }
+
+        function createSampleClass() {
+            return {
+                id: 'cls_sample_1',
+                name: 'Lớp 7A1 (Mẫu)',
+                students: SAMPLE_NAMES.map(parseStudentName).filter(Boolean),
+                history: []
+            };
+        }
+
+        function getDefaultConfig() {
+            return {
+                mode: 'school',
+                grades: {
+                    6: { enabled: true, count: 8 },
+                    7: { enabled: true, count: 7 },
+                    8: { enabled: true, count: 6 },
+                    9: { enabled: true, count: 5 }
+                },
+                classPrefix: 'A',
+                maxNumber: 45,
+                noRepeat: true,
+                sfxEnabled: true,
+                voiceEnabled: true,
+                voiceURI: '',
+                voiceRate: 1.0,
+                voiceGreeting: 'Xin chúc mừng'
+            };
+        }
+
+        const state = {
+            config: getDefaultConfig(),
+            history: [],
+            classes: [createSampleClass()],
+            activeClassId: 'cls_sample_1',
+            isSpinning: false,
+            lastResult: null
+        };
+
+        function getActiveClass() {
+            let cls = state.classes.find(c => c.id === state.activeClassId);
+            if (!cls && state.classes.length > 0) {
+                cls = state.classes[0];
+                state.activeClassId = cls.id;
+            }
+            return cls || null;
+        }
+
+        function loadFromStorage() {
+            try {
+                const raw = window.localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed.config) {
+                    const def = getDefaultConfig();
+                    state.config = {
+                        ...def,
+                        ...parsed.config,
+                        grades: { ...def.grades, ...(parsed.config.grades || {}) }
+                    };
+                }
+                if (Array.isArray(parsed.history)) state.history = parsed.history;
+                if (Array.isArray(parsed.classes) && parsed.classes.length > 0) state.classes = parsed.classes;
+                if (parsed.activeClassId) state.activeClassId = parsed.activeClassId;
+            } catch (e) {}
+        }
+
+        function saveToStorage() {
+            try {
+                window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    config: state.config,
+                    history: state.history,
+                    classes: state.classes,
+                    activeClassId: state.activeClassId
+                }));
+            } catch (e) {}
+        }
+
+        function formatNumber(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function formatClassLabel(classNum, prefix = state.config.classPrefix) {
+            const p = (prefix || '').trim();
+            return p ? `${p}${classNum}` : `/${classNum}`;
+        }
+
+        function formatFullClass(grade, classNum, prefix = state.config.classPrefix) {
+            const p = (prefix || '').trim();
+            return p ? `${grade}${p}${classNum}` : `${grade}/${classNum}`;
+        }
+
+        /* =====================================================================
+           4. LOGIC QUAY JACKPOT (TOÀN TRƯỜNG & TỪNG LỚP)
+           ===================================================================== */
+        function getReelItemHeight() {
+            if (window.innerWidth >= 1280) return 175;
+            if (window.innerWidth <= 768) return 118;
+            return 150;
+        }
+
+        function getResponsiveTextFontSize(text) {
+            const len = String(text || '').length;
+            const isMobile = window.innerWidth <= 768;
+            const isTV = window.innerWidth >= 1280;
+            if (len <= 4) return isTV ? '3.4rem' : (isMobile ? '1.85rem' : '2.7rem');
+            if (len <= 7) return isTV ? '2.8rem' : (isMobile ? '1.5rem' : '2.2rem');
+            if (len <= 11) return isTV ? '2.2rem' : (isMobile ? '1.2rem' : '1.75rem');
+            return isTV ? '1.75rem' : (isMobile ? '1.0rem' : '1.4rem');
+        }
+
+        function pickRandomSchoolStudent() {
+            const calledSet = new Set(state.history.map(h => `${h.grade}-${h.classNum}-${h.number}`));
+            const pool = [];
+            for (const g of GRADES) {
+                const gCfg = state.config.grades[g];
+                if (!gCfg || !gCfg.enabled) continue;
+                const count = Math.max(1, Math.min(15, parseInt(gCfg.count, 10) || 1));
+                for (let c = 1; c <= count; c++) {
+                    for (let n = 1; n <= state.config.maxNumber; n++) {
+                        if (!state.config.noRepeat || !calledSet.has(`${g}-${c}-${n}`)) {
+                            pool.push({ mode: 'school', grade: g, classNum: c, number: n });
+                        }
+                    }
+                }
+            }
+            return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+        }
+
+        function pickRandomClassStudent() {
+            const cls = getActiveClass();
+            if (!cls || cls.students.length === 0) return { error: 'empty' };
+            const calledIndices = new Set((cls.history || []).map(h => h.index));
+            const pool = [];
+            cls.students.forEach((st, idx) => {
+                if (!state.config.noRepeat || !calledIndices.has(idx)) {
+                    pool.push({ mode: 'class', classId: cls.id, className: cls.name, index: idx, stt: idx + 1, ...st });
+                }
+            });
+            return pool.length ? pool[Math.floor(Math.random() * pool.length)] : { error: 'exhausted' };
+        }
+
+        function animateReel(elementId, windowId, itemsPool, finalValue, totalItems, durationMs, isTextMode, onStopCallback) {
+            const strip = document.getElementById(elementId);
+            const winEl = document.getElementById(windowId);
+            const itemHeight = getReelItemHeight();
+
+            winEl.classList.remove('reel-locked');
+            const currentText = strip.lastElementChild ? strip.lastElementChild.textContent : itemsPool[0];
+            const fragment = document.createDocumentFragment();
+
+            const makeItem = (txt) => {
+                const div = document.createElement('div');
+                div.className = 'reel-item';
+                div.textContent = txt;
+                if (isTextMode) div.style.fontSize = getResponsiveTextFontSize(txt);
+                return div;
+            };
+
+            fragment.appendChild(makeItem(currentText));
+            for (let i = 0; i < totalItems - 1; i++) {
+                fragment.appendChild(makeItem(itemsPool[Math.floor(Math.random() * itemsPool.length)]));
+            }
+            fragment.appendChild(makeItem(finalValue));
+
+            strip.style.transition = 'none';
+            strip.style.transform = 'translateY(0px)';
+            strip.innerHTML = '';
+            strip.appendChild(fragment);
+            void strip.offsetHeight;
+
+            strip.style.transition = `transform ${durationMs}ms cubic-bezier(0.15, 0.85, 0.25, 1.04)`;
+            strip.style.transform = `translateY(${-totalItems * itemHeight}px)`;
+
+            setTimeout(() => {
+                strip.style.transition = 'none';
+                strip.innerHTML = '';
+                strip.appendChild(makeItem(finalValue));
+                strip.style.transform = 'translateY(0px)';
+                winEl.classList.add('reel-locked');
+                if (onStopCallback) onStopCallback();
+            }, durationMs + 40);
+        }
+
+        function startSpin() {
+            if (state.isSpinning) return;
+
+            const isClassMode = state.config.mode === 'class';
+            let result = null;
+
+            if (isClassMode) {
+                result = pickRandomClassStudent();
+                if (result && result.error === 'empty') {
+                    showToast('📋 Lớp chưa có học sinh! Hãy nhấn "Nhập DS" để thêm danh sách.');
+                    openModal('rosterModal');
+                    return;
+                }
+                if (result && result.error === 'exhausted') {
+                    showToast('🎉 Đã gọi hết học sinh trong lớp! Hãy xóa lịch sử lớp hoặc tắt "Không trùng".');
+                    return;
+                }
+            } else {
+                result = pickRandomSchoolStudent();
+                if (!result) {
+                    showToast('🎉 Đã gọi hết học sinh trong phạm vi! Hãy xóa lịch sử hoặc tắt "Không trùng".');
+                    return;
+                }
+            }
+
+            state.isSpinning = true;
+            voiceEngine.stop();
+            sound.init();
+            sound.playLever();
+
+            const lever = document.getElementById('leverContainer');
+            if (lever) {
+                lever.classList.add('lever-pulled');
+                setTimeout(() => lever.classList.remove('lever-pulled'), 320);
+            }
+
+            const machine = document.getElementById('slotMachine');
+            const btnSpin = document.getElementById('btnSpin');
+            machine.classList.add('spinning');
+            btnSpin.disabled = true;
+
+            let pool1, pool2, pool3, final1, final2, final3;
+            if (isClassMode) {
+                const cls = getActiveClass();
+                pool1 = cls.students.map(s => s.ho);
+                pool2 = cls.students.map(s => s.lot);
+                pool3 = cls.students.map(s => s.ten);
+                final1 = result.ho;
+                final2 = result.lot;
+                final3 = result.ten;
+            } else {
+                const activeGrades = GRADES.filter(g => state.config.grades[g].enabled).map(String);
+                const gradeClassCount = state.config.grades[result.grade].count;
+                pool1 = activeGrades;
+                pool2 = Array.from({ length: gradeClassCount }, (_, i) => formatClassLabel(i + 1));
+                pool3 = Array.from({ length: state.config.maxNumber }, (_, i) => formatNumber(i + 1));
+                final1 = String(result.grade);
+                final2 = formatClassLabel(result.classNum);
+                final3 = formatNumber(result.number);
+            }
+
+            let tickCount = 0;
+            const tickInterval = setInterval(() => {
+                tickCount++;
+                sound.playTick(540 + (tickCount % 3) * 75);
+            }, 95);
+
+            animateReel('reelGrade', 'winGrade', pool1, final1, 18, 1300, isClassMode, () => sound.playStop(0));
+            animateReel('reelClass', 'winClass', pool2, final2, 28, 2300, isClassMode, () => sound.playStop(1));
+            animateReel('reelNumber', 'winNumber', pool3, final3, 42, 3600, isClassMode, () => {
+                clearInterval(tickInterval);
+                sound.playStop(2);
+                setTimeout(() => {
+                    machine.classList.remove('spinning');
+                    btnSpin.disabled = false;
+                    state.isSpinning = false;
+                    onSpinComplete(result);
+                }, 260);
+            });
+        }
+
+        function onSpinComplete(result) {
+            const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const classEl = document.getElementById('resultClassDisplay');
+            const numEl = document.getElementById('resultNumberDisplay');
+            const subEl = document.getElementById('resultSubInfo');
+
+            if (result.mode === 'class') {
+                state.lastResult = { ...result };
+                const cls = getActiveClass();
+                if (cls) {
+                    cls.history = cls.history || [];
+                    cls.history.unshift({ index: result.index, stt: result.stt, fullName: result.fullName, time: timeStr });
+                }
+                classEl.textContent = result.className.toUpperCase();
+                numEl.className = 'res-fullname';
+                numEl.textContent = result.fullName;
+                subEl.style.display = 'block';
+                subEl.textContent = `Số thứ tự trong danh sách: ${formatNumber(result.stt)}`;
+            } else {
+                state.lastResult = {
+                    mode: 'school',
+                    grade: result.grade,
+                    classNum: result.classNum,
+                    prefix: state.config.classPrefix,
+                    number: result.number
+                };
+                state.history.unshift({ ...state.lastResult, time: timeStr });
+                classEl.textContent = `LỚP ${formatFullClass(result.grade, result.classNum, state.config.classPrefix)}`;
+                numEl.className = 'res-number';
+                numEl.textContent = `SỐ THỨ TỰ: ${formatNumber(result.number)}`;
+                subEl.style.display = 'none';
+            }
+
+            saveToStorage();
+            updateHistoryUI();
+            updateStatusBar();
+            openModal('resultModal');
+            sound.playWin();
+            launchConfetti();
+
+            if (state.config.voiceEnabled) {
+                setTimeout(() => replayLastVoice(), 350);
+            }
+        }
+
+        function replayLastVoice() {
+            if (!state.lastResult) return;
+            const r = state.lastResult;
+            const text = r.mode === 'class'
+                ? voiceEngine.buildClassSpeechText(r.fullName, state.config.voiceGreeting)
+                : voiceEngine.buildSpeechText(r.grade, r.classNum, r.prefix, r.number, state.config.voiceGreeting);
+            voiceEngine.speak(text, state.config.voiceRate, state.config.voiceURI);
+        }
+
+        /* =====================================================================
+           5. HIỆU ỨNG PHÁO GIẤY (CANVAS CONFETTI)
+           ===================================================================== */
+        let confettiAnimId = null;
+        function launchConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ec4899', '#a855f7'];
+            const pieces = Array.from({ length: 110 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -20 - Math.random() * canvas.height * 0.4,
+                w: 8 + Math.random() * 8,
+                h: 6 + Math.random() * 6,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vx: (Math.random() - 0.5) * 5,
+                vy: 3 + Math.random() * 4.5,
+                rot: Math.random() * 360,
+                vRot: (Math.random() - 0.5) * 10
+            }));
+
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+            const start = Date.now();
+
+            function frame() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vRot;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+
+                if (Date.now() - start < 3200) {
+                    confettiAnimId = requestAnimationFrame(frame);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            frame();
+        }
+
+        /* =====================================================================
+           6. ĐIỀU KHIỂN GIAO DIỆN, CHẾ ĐỘ & LỊCH SỬ
+           ===================================================================== */
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toastMessage');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.add('open');
+            if (id === 'settingsModal') renderSettingsUI();
+            if (id === 'historyModal') resetClearConfirm();
+            if (id === 'rosterModal') renderRosterModal();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        function toggleNoRepeat() {
+            state.config.noRepeat = !state.config.noRepeat;
+            saveToStorage();
+            updateHeaderButtons();
+            showToast(state.config.noRepeat ? '🚫 Đã bật chế độ Không gọi trùng' : '🔁 Đã tắt Không gọi trùng');
+        }
+
+        function toggleSfx() {
+            state.config.sfxEnabled = !state.config.sfxEnabled;
+            saveToStorage();
+            updateHeaderButtons();
+            showToast(state.config.sfxEnabled ? '🔊 Đã bật âm thanh hiệu ứng' : '🔇 Đã tắt âm thanh hiệu ứng');
+        }
+
+        function toggleVoice() {
+            state.config.voiceEnabled = !state.config.voiceEnabled;
+            if (!state.config.voiceEnabled) voiceEngine.stop();
+            saveToStorage();
+            updateHeaderButtons();
+            showToast(state.config.voiceEnabled ? '🗣️ Đã bật giọng đọc tự động' : '🤫 Đã tắt giọng đọc tự động');
+        }
+
+        function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            } catch (e) {}
+        }
+
+        function updateHeaderButtons() {
+            const btnNoRep = document.getElementById('btnNoRepeat');
+            const btnSfx = document.getElementById('btnSfx');
+            const btnVoice = document.getElementById('btnVoice');
+
+            btnNoRep.classList.toggle('active-green', state.config.noRepeat);
+            btnNoRep.classList.toggle('muted-state', !state.config.noRepeat);
+
+            btnSfx.classList.toggle('active-sky', state.config.sfxEnabled);
+            btnSfx.classList.toggle('muted-state', !state.config.sfxEnabled);
+            btnSfx.innerHTML = state.config.sfxEnabled ? '<span>🔊</span><span>Âm thanh</span>' : '<span>🔇</span><span>Tắt tiếng</span>';
+
+            btnVoice.classList.toggle('active-sky', state.config.voiceEnabled);
+            btnVoice.classList.toggle('muted-state', !state.config.voiceEnabled);
+            btnVoice.innerHTML = state.config.voiceEnabled ? '<span>🗣️</span><span>Giọng đọc</span>' : '<span>🤫</span><span>Tắt đọc</span>';
+        }
+
+        function switchMode(mode) {
+            if (state.isSpinning) return;
+            state.config.mode = mode;
+            saveToStorage();
+            applyModeUI();
+            updateHistoryUI();
+            updateStatusBar();
+            showToast(mode === 'class' ? '👩‍🏫 Đã chuyển sang chế độ Từng lớp' : '🏫 Đã chuyển sang chế độ Toàn trường');
+        }
+
+        function applyModeUI() {
+            const isClass = state.config.mode === 'class';
+            document.getElementById('tabSchool').classList.toggle('active', !isClass);
+            document.getElementById('tabClass').classList.toggle('active', isClass);
+            document.getElementById('classToolbar').classList.toggle('visible', isClass);
+            document.getElementById('reelsHousing').classList.toggle('class-mode-reels', isClass);
+
+            document.getElementById('labelReel1').textContent = isClass ? 'HỌ' : 'KHỐI';
+            document.getElementById('labelReel2').textContent = isClass ? 'CHỮ LÓT' : 'LỚP';
+            document.getElementById('labelReel3').textContent = isClass ? 'TÊN' : 'SỐ THỨ TỰ';
+
+            const setReelText = (id, txt) => {
+                const strip = document.getElementById(id);
+                const div = document.createElement('div');
+                div.className = 'reel-item';
+                div.textContent = txt;
+                if (isClass) div.style.fontSize = getResponsiveTextFontSize(txt);
+                strip.innerHTML = '';
+                strip.appendChild(div);
+            };
+
+            if (isClass) {
+                const cls = getActiveClass();
+                const first = cls && cls.students[0];
+                setReelText('reelGrade', first ? first.ho : 'Nguyễn');
+                setReelText('reelClass', first ? first.lot : 'Minh');
+                setReelText('reelNumber', first ? first.ten : 'Anh');
+            } else {
+                setReelText('reelGrade', '6');
+                setReelText('reelClass', formatClassLabel(1));
+                setReelText('reelNumber', '01');
+            }
+
+            renderHeaderClassSelect();
+        }
+
+        function renderHeaderClassSelect() {
+            const sel = document.getElementById('headerClassSelect');
+            sel.innerHTML = state.classes.map(c =>
+                `<option value="${c.id}" ${c.id === state.activeClassId ? 'selected' : ''}>${c.name} (${c.students.length} HS)</option>`
+            ).join('');
+        }
+
+        function selectActiveClass(classId) {
+            state.activeClassId = classId;
+            saveToStorage();
+            renderHeaderClassSelect();
+            if (state.config.mode === 'class') applyModeUI();
+            updateHistoryUI();
+            updateStatusBar();
+        }
+
+        function updateHistoryUI() {
+            const isClass = state.config.mode === 'class';
+            const cls = getActiveClass();
+            const activeHistory = isClass ? (cls ? (cls.history || []) : []) : state.history;
+
+            document.getElementById('historyBadge').textContent = activeHistory.length;
+            const list = document.getElementById('historyList');
+
+            if (activeHistory.length === 0) {
+                list.innerHTML = `
+                    <div style="text-align: center; padding: 36px 10px; color: #94a3b8; font-weight: 800;">
+                        <div style="font-size: 2.4rem; margin-bottom: 6px;">📭</div>
+                        Chưa có học sinh nào được gọi${isClass && cls ? ` ở ${cls.name}` : ''}.
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = activeHistory.map((item, idx) => {
+                if (isClass) {
+                    return `
+                        <div class="history-item">
+                            <div class="history-left">
+                                <span class="history-idx">#${activeHistory.length - idx}</span>
+                                <span class="history-class">${item.fullName}</span>
+                                <span class="history-stt">STT ${formatNumber(item.stt)}</span>
+                            </div>
+                            <span class="history-time">${item.time}</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="history-item">
+                        <div class="history-left">
+                            <span class="history-idx">#${activeHistory.length - idx}</span>
+                            <span class="history-class">Lớp ${formatFullClass(item.grade, item.classNum, item.prefix)}</span>
+                            <span class="history-stt">STT ${formatNumber(item.number)}</span>
+                        </div>
+                        <span class="history-time">${item.time}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function resetClearConfirm() {
+            document.getElementById('clearConfirmArea').innerHTML = `
+                <button onclick="askClearHistory()" class="cartoon-btn" style="background: #fca5a5; padding: 8px 14px; border-radius: 12px; font-size: 0.88rem;">
+                    🗑️ Xóa lịch sử
+                </button>
+            `;
+        }
+
+        function askClearHistory() {
+            const isClass = state.config.mode === 'class';
+            const cls = getActiveClass();
+            const activeHistory = isClass ? (cls ? (cls.history || []) : []) : state.history;
+            if (activeHistory.length === 0) return;
+
+            document.getElementById('clearConfirmArea').innerHTML = `
+                <span style="font-size: 0.85rem; font-weight: 900; color: #dc2626;">Xóa hết lịch sử?</span>
+                <button onclick="confirmClearHistory()" class="cartoon-btn" style="background: #ef4444; color: #fff; padding: 6px 12px; border-radius: 12px; font-size: 0.82rem;">Có, xóa!</button>
+                <button onclick="resetClearConfirm()" class="cartoon-btn" style="background: #e2e8f0; padding: 6px 12px; border-radius: 12px; font-size: 0.82rem;">Hủy</button>
+            `;
+        }
+
+        function confirmClearHistory() {
+            if (state.config.mode === 'class') {
+                const cls = getActiveClass();
+                if (cls) cls.history = [];
+            } else {
+                state.history = [];
+            }
+            saveToStorage();
+            updateHistoryUI();
+            updateStatusBar();
+            resetClearConfirm();
+            showToast('🗑️ Đã xóa lịch sử gọi tên để quay vòng mới!');
+        }
+
+        /* =====================================================================
+           7. CÀI ĐẶT TOÀN TRƯỜNG & GIỌNG ĐỌC
+           ===================================================================== */
+        let tempGrades = {};
+        let tempPrefix = 'A';
+
+        function renderSettingsUI() {
+            document.getElementById('settingsError').style.display = 'none';
+            tempGrades = JSON.parse(JSON.stringify(state.config.grades));
+            tempPrefix = state.config.classPrefix;
+
+            drawGradeConfigRows();
+            updatePrefixChips();
+            syncMaxNumber(state.config.maxNumber);
+            populateVoiceSelect();
+            syncVoiceRate(state.config.voiceRate);
+            document.getElementById('voiceGreetingInput').value = state.config.voiceGreeting;
+        }
+
+        function drawGradeConfigRows() {
+            const container = document.getElementById('gradeConfigContainer');
+            container.innerHTML = GRADES.map(g => {
+                const cfg = tempGrades[g];
+                const preview = cfg.enabled
+                    ? `${formatFullClass(g, 1, tempPrefix)} – ${formatFullClass(g, cfg.count, tempPrefix)}`
+                    : 'Đang tắt';
+                return `
+                    <div class="grade-row">
+                        <label class="grade-toggle-label">
+                            <input type="checkbox" ${cfg.enabled ? 'checked' : ''} onchange="toggleTempGrade(${g}, this.checked)">
+                            <span>Khối ${g}</span>
+                        </label>
+                        <div class="stepper">
+                            <button type="button" onclick="adjustTempGrade(${g}, -1)" class="cartoon-btn step-btn" ${!cfg.enabled ? 'disabled' : ''}>−</button>
+                            <span class="step-val">${cfg.count} lớp</span>
+                            <button type="button" onclick="adjustTempGrade(${g}, 1)" class="cartoon-btn step-btn" ${!cfg.enabled ? 'disabled' : ''}>+</button>
+                        </div>
+                        <span class="preview-pill">${preview}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleTempGrade(g, checked) {
+            tempGrades[g].enabled = checked;
+            drawGradeConfigRows();
+        }
+
+        function adjustTempGrade(g, delta) {
+            const next = Math.max(1, Math.min(15, (tempGrades[g].count || 1) + delta));
+            tempGrades[g].count = next;
+            drawGradeConfigRows();
+        }
+
+        function setTempPrefix(val) {
+            tempPrefix = String(val || '').trim().toUpperCase().slice(0, 4);
+            updatePrefixChips();
+            drawGradeConfigRows();
+        }
+
+        function updatePrefixChips() {
+            document.getElementById('chipA').classList.toggle('active', tempPrefix === 'A');
+            document.getElementById('chipB').classList.toggle('active', tempPrefix === 'B');
+            document.getElementById('chipNone').classList.toggle('active', tempPrefix === '');
+            document.getElementById('customPrefixInput').value = tempPrefix;
+        }
+
+        function syncMaxNumber(val) {
+            const n = Math.max(1, Math.min(60, parseInt(val, 10) || 45));
+            document.getElementById('maxNumberRange').value = n;
+            document.getElementById('maxNumberInput').value = n;
+            document.getElementById('maxNumberLabel').textContent = n;
+        }
+
+        function populateVoiceSelect() {
+            const sel = document.getElementById('voiceSelect');
+            if (!sel) return;
+            voiceEngine.loadVoices();
+            if (!voiceEngine.supported || voiceEngine.voices.length === 0) {
+                sel.innerHTML = `<option value="">Mặc định trình duyệt (vi-VN)</option>`;
+                return;
+            }
+            const sorted = [...voiceEngine.voices].sort((a, b) => {
+                const aVi = (a.lang || '').toLowerCase().startsWith('vi') ? 0 : 1;
+                const bVi = (b.lang || '').toLowerCase().startsWith('vi') ? 0 : 1;
+                return aVi - bVi;
+            });
+            sel.innerHTML = `<option value="">Tự động chọn giọng Tiếng Việt tốt nhất</option>` +
+                sorted.map(v => `<option value="${v.voiceURI}" ${v.voiceURI === state.config.voiceURI ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join('');
+        }
+
+        function syncVoiceRate(val) {
+            const r = parseFloat(val) || 1.0;
+            document.getElementById('voiceRateRange').value = r;
+            document.getElementById('voiceRateLabel').textContent = `${r.toFixed(2).replace(/\.00$/, '.0')}x`;
+        }
+
+        function setGreetingPreset(text) {
+            document.getElementById('voiceGreetingInput').value = text;
+        }
+
+        function testVoiceSample() {
+            const rate = parseFloat(document.getElementById('voiceRateRange').value) || 1.0;
+            const uri = document.getElementById('voiceSelect').value;
+            const greet = document.getElementById('voiceGreetingInput').value;
+            const sampleText = state.config.mode === 'class'
+                ? voiceEngine.buildClassSpeechText('Nguyễn Ngọc Minh Anh', greet)
+                : voiceEngine.buildSpeechText(7, 3, tempPrefix, 15, greet);
+            voiceEngine.speak(sampleText, rate, uri);
+        }
+
+        function resetDefaultSettings() {
+            const def = getDefaultConfig();
+            tempGrades = JSON.parse(JSON.stringify(def.grades));
+            tempPrefix = def.classPrefix;
+            drawGradeConfigRows();
+            updatePrefixChips();
+            syncMaxNumber(def.maxNumber);
+            syncVoiceRate(def.voiceRate);
+            document.getElementById('voiceSelect').value = '';
+            document.getElementById('voiceGreetingInput').value = def.voiceGreeting;
+            showToast('↺ Đã khôi phục mặc định (nhấn Lưu để áp dụng)');
+        }
+
+        function saveSettings() {
+            const errEl = document.getElementById('settingsError');
+            if (!GRADES.some(g => tempGrades[g].enabled)) {
+                errEl.textContent = '⚠️ Vui lòng bật ít nhất 1 Khối lớp!';
+                errEl.style.display = 'block';
+                return;
+            }
+            state.config.grades = JSON.parse(JSON.stringify(tempGrades));
+            state.config.classPrefix = tempPrefix;
+            state.config.maxNumber = Math.max(1, Math.min(60, parseInt(document.getElementById('maxNumberInput').value, 10) || 45));
+            state.config.voiceURI = document.getElementById('voiceSelect').value;
+            state.config.voiceRate = parseFloat(document.getElementById('voiceRateRange').value) || 1.0;
+            state.config.voiceGreeting = document.getElementById('voiceGreetingInput').value.trim() || 'Xin chúc mừng';
+
+            saveToStorage();
+            if (state.config.mode === 'school') applyModeUI();
+            updateStatusBar();
+            closeModal('settingsModal');
+            showToast('✅ Đã lưu cài đặt thành công!');
+        }
+
+        /* =====================================================================
+           8. QUẢN LÝ & NHẬP DANH SÁCH LỚP (CHẾ ĐỘ TỪNG LỚP)
+           ===================================================================== */
+        function renderRosterModal() {
+            const sel = document.getElementById('rosterClassSelect');
+            sel.innerHTML = state.classes.map(c =>
+                `<option value="${c.id}" ${c.id === state.activeClassId ? 'selected' : ''}>${c.name}</option>`
+            ).join('');
+
+            cancelRenameClass();
+            const cls = getActiveClass();
+            if (!cls) return;
+
+            document.getElementById('rosterTextarea').value = cls.students.map(s => s.fullName).join('\n');
+            const calledSet = new Set((cls.history || []).map(h => h.index));
+            const remaining = cls.students.filter((_, idx) => !calledSet.has(idx)).length;
+            document.getElementById('rosterStatsBadge').textContent = `Tổng: ${cls.students.length} HS • Còn lại: ${remaining}`;
+
+            const tbody = document.getElementById('rosterPreviewBody');
+            if (cls.students.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; padding: 24px; color: #94a3b8;">Chưa có học sinh nào</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = cls.students.map((st, idx) => `
+                <tr class="${calledSet.has(idx) ? 'called-row' : ''}">
+                    <td>${formatNumber(idx + 1)}</td>
+                    <td style="color: #0284c7;">${st.ho}</td>
+                    <td style="color: #db2777;">${st.lot}</td>
+                    <td style="color: #d97706; font-weight: 900;">${st.ten}</td>
+                </tr>
+            `).join('');
+        }
+
+        function createNewClass() {
+            const newId = 'cls_' + Date.now();
+            const newName = `Lớp mới ${state.classes.length + 1}`;
+            state.classes.push({ id: newId, name: newName, students: [], history: [] });
+            state.activeClassId = newId;
+            saveToStorage();
+            renderHeaderClassSelect();
+            renderRosterModal();
+            startRenameClass();
+            showToast(`➕ Đã tạo "${newName}". Hãy đổi tên và nhập danh sách!`);
+        }
+
+        function startRenameClass() {
+            const cls = getActiveClass();
+            if (!cls) return;
+            const box = document.getElementById('renameClassBox');
+            const input = document.getElementById('renameClassInput');
+            input.value = cls.name;
+            box.style.display = 'flex';
+            input.focus();
+            input.select();
+        }
+
+        function cancelRenameClass() {
+            document.getElementById('renameClassBox').style.display = 'none';
+        }
+
+        function confirmRenameClass() {
+            const cls = getActiveClass();
+            const val = document.getElementById('renameClassInput').value.trim();
+            if (!cls || !val) return;
+            cls.name = val;
+            saveToStorage();
+            renderHeaderClassSelect();
+            renderRosterModal();
+            updateStatusBar();
+            showToast(`✏️ Đã đổi tên thành "${val}"`);
+        }
+
+        function deleteActiveClass() {
+            if (state.classes.length <= 1) {
+                showToast('⚠️ Cần giữ lại ít nhất 1 lớp!');
+                return;
+            }
+            const cls = getActiveClass();
+            state.classes = state.classes.filter(c => c.id !== cls.id);
+            state.activeClassId = state.classes[0].id;
+            saveToStorage();
+            renderHeaderClassSelect();
+            renderRosterModal();
+            updateHistoryUI();
+            updateStatusBar();
+            showToast(`🗑️ Đã xóa lớp "${cls.name}"`);
+        }
+
+        function handleRosterFileUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('rosterTextarea').value = e.target.result || '';
+                applyRosterTextarea();
+            };
+            reader.readAsText(file, 'UTF-8');
+            event.target.value = '';
+        }
+
+        function applyRosterTextarea() {
+            const cls = getActiveClass();
+            if (!cls) return;
+            const students = parseRosterText(document.getElementById('rosterTextarea').value);
+            cls.students = students;
+            cls.history = [];
+            saveToStorage();
+            renderHeaderClassSelect();
+            renderRosterModal();
+            if (state.config.mode === 'class') applyModeUI();
+            updateHistoryUI();
+            updateStatusBar();
+            showToast(`✅ Đã cập nhật ${students.length} học sinh cho ${cls.name}!`);
+        }
+
+        function loadSampleRosterIntoActive() {
+            document.getElementById('rosterTextarea').value = SAMPLE_NAMES.join('\n');
+            applyRosterTextarea();
+        }
+
+        function updateStatusBar() {
+            if (state.config.mode === 'class') {
+                const cls = getActiveClass();
+                if (!cls) {
+                    document.getElementById('activeRangeText').textContent = 'Chưa có lớp nào';
+                    return;
+                }
+                const remaining = Math.max(0, cls.students.length - (cls.history || []).length);
+                document.getElementById('activeRangeText').textContent =
+                    `Chế độ Từng lớp • ${cls.name} • Tổng ${cls.students.length} HS (Còn lại: ${remaining} HS)`;
+                return;
+            }
+
+            const parts = [];
+            GRADES.forEach(g => {
+                const cfg = state.config.grades[g];
+                if (cfg && cfg.enabled) parts.push(`K${g}: ${cfg.count} lớp`);
+            });
+            parts.push(`STT 01–${formatNumber(state.config.maxNumber)}`);
+            document.getElementById('activeRangeText').textContent = parts.join(' • ');
+        }
+
+        /* =====================================================================
+           9. PHÍM TẮT & KHỞI TẠO BAN ĐẦU
+           ===================================================================== */
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                const modalOpen = ['settingsModal', 'historyModal', 'rosterModal']
+                    .some(id => document.getElementById(id).classList.contains('open'));
+                if (modalOpen) return;
+
+                e.preventDefault();
+                if (document.getElementById('resultModal').classList.contains('open')) {
+                    closeModal('resultModal');
+                }
+                startSpin();
+            }
+        });
+
+        loadFromStorage();
+        updateHeaderButtons();
+        applyModeUI();
+        updateHistoryUI();
+        updateStatusBar();
+    </script>
+</body>
+</html>
