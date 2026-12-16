@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bắt Gà Gọi Tên - Ai Sẽ Lên Bảng?</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Nunito cho phong cách hoạt hình tròn trịa hỗ trợ đầy đủ Tiếng Việt -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            user-select: none;
+            overflow: hidden;
+            background-color: #4ade80;
+        }
+        .font-cartoon {
+            font-family: 'Fredoka', 'Nunito', cursive, sans-serif;
+        }
+        /* Hiệu ứng chữ nổi 3D hoạt hình */
+        .text-stroke-white {
+            -webkit-text-stroke: 2px #ffffff;
+            paint-order: stroke fill;
+        }
+        .text-stroke-dark {
+            -webkit-text-stroke: 5px #78350f;
+            paint-order: stroke fill;
+            text-shadow: 0px 6px 0px #451a03, 0px 10px 15px rgba(0,0,0,0.4);
+        }
+        .text-stroke-sm {
+            -webkit-text-stroke: 3px #78350f;
+            paint-order: stroke fill;
+        }
+        /* Nút bấm hoạt hình 3D */
+        .btn-cartoon {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 0 #9a3412, 0 12px 20px rgba(0,0,0,0.35);
+        }
+        .btn-cartoon:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 0 #9a3412, 0 15px 25px rgba(0,0,0,0.4);
+        }
+        .btn-cartoon:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #9a3412, 0 4px 8px rgba(0,0,0,0.3);
+        }
+        .btn-green {
+            box-shadow: 0 6px 0 #15803d, 0 10px 15px rgba(0,0,0,0.25);
+        }
+        .btn-green:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #15803d;
+        }
+        .btn-blue {
+            box-shadow: 0 6px 0 #1d4ed8, 0 10px 15px rgba(0,0,0,0.25);
+        }
+        .btn-blue:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #1d4ed8;
+        }
+        /* Khung bảng gỗ */
+        .wood-panel {
+            background: #fef3c7;
+            border: 6px solid #b45309;
+            box-shadow: inset 0 0 0 4px #fde68a, 0 12px 25px rgba(0,0,0,0.4);
+        }
+        .wood-header {
+            background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+            border: 4px solid #451a03;
+            box-shadow: 0 6px 0 #451a03;
+        }
+        /* Hoạt ảnh bập bềnh */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(-1deg); }
+            50% { transform: translateY(-8px) rotate(1deg); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+        @keyframes pulseFast {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        .animate-pulse-fast {
+            animation: pulseFast 0.8s ease-in-out infinite;
+        }
+        /* Thanh cuộn tùy chỉnh */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fde68a;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d97706;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden select-none">
+
+    <!-- CANVAS SÂN VƯỜN & ĐÀN GÀ -->
+    <canvas id="gameCanvas" class="absolute inset-0 w-full h-full block z-0"></canvas>
+
+    <!-- THANH ĐIỀU KHIỂN TRÊN CÙNG (TOP HUD) -->
+    <div class="relative z-10 flex flex-wrap items-center justify-between px-4 py-3 gap-2 pointer-events-none">
+        
+        <!-- Logo & Tên Lớp Hiện Tại -->
+        <div class="flex items-center gap-3 pointer-events-auto">
+            <button onclick="openStartModal()" class="wood-header text-white px-4 py-2 rounded-2xl flex items-center gap-2 hover:brightness-110 transition active:translate-y-1">
+                <span class="text-2xl">🐔</span>
+                <div class="text-left">
+                    <div class="text-xs text-amber-200 font-bold uppercase tracking-wider leading-none">Đuổi Hình Bắt Gà</div>
+                    <div id="hudClassName" class="text-lg font-extrabold font-cartoon leading-tight text-yellow-300">Lớp 5A</div>
+                </div>
+            </button>
+
+            <!-- Huy hiệu số lượng gà trên sân -->
+            <div class="bg-white/90 backdrop-blur border-4 border-amber-700 rounded-2xl px-4 py-1.5 shadow-lg flex items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xl">🐣</span>
+                    <span class="text-sm font-bold text-amber-950">Trên sân:</span>
+                    <span id="hudRemainingCount" class="text-lg font-black text-green-600">12</span>
+                    <span class="text-xs font-bold text-gray-500">/ <span id="hudTotalCount">12</span></span>
+                </div>
+                <div class="h-5 w-0.5 bg-amber-300"></div>
+                <button onclick="resetCaughtStudents()" title="Đặt lại danh sách đã gọi" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-2.5 py-1 rounded-xl border border-amber-400 transition flex items-center gap-1">
+                    <i class="fas fa-rotate-right"></i> Đặt lại lượt
+                </button>
+            </div>
+        </div>
+
+        <!-- Cụm nút công cụ bên phải -->
+        <div class="flex items-center gap-2.5 pointer-events-auto">
+            <!-- Bật/Tắt hiện tên trên đầu gà -->
+            <button id="btnToggleNames" onclick="toggleShowNames()" class="bg-white/95 hover:bg-white border-4 border-amber-700 text-amber-900 font-extrabold px-3.5 py-2 rounded-2xl shadow-lg flex items-center gap-2 transition text-sm">
+                <i id="iconToggleNames" class="fas fa-eye text-amber-600"></i>
+                <span id="textToggleNames" class="hidden sm:inline">Hiện tên gà</span>
+            </button>
+
+            <!-- Nút Cài đặt Lớp & Học sinh -->
+            <button onclick="openSettingsModal()" class="btn-blue bg-blue-500 hover:bg-blue-600 border-2 border-blue-200 text-white font-extrabold px-4 py-2 rounded-2xl flex items-center gap-2 text-sm sm:text-base">
+                <i class="fas fa-users-gear"></i>
+                <span>Cài Đặt Lớp</span>
+            </button>
+
+            <!-- Nút Bật/Tắt Âm thanh -->
+            <button id="btnSound" onclick="toggleSound()" class="bg-amber-500 hover:bg-amber-600 border-4 border-amber-900 text-white w-12 h-11 rounded-2xl shadow-lg flex items-center justify-center text-xl transition">
+                <i id="iconSound" class="fas fa-volume-high"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- BIỂU NGỮ TRẠNG THÁI RƯỢT ĐUỔI GIỮA MÀN HÌNH -->
+    <div id="chaseBanner" class="hidden relative z-10 flex justify-center mt-2 pointer-events-none">
+        <div class="bg-red-600/95 border-4 border-yellow-300 text-white px-8 py-2.5 rounded-full shadow-2xl flex items-center gap-3 animate-pulse-fast">
+            <span class="text-2xl">🏃‍♂️💨</span>
+            <span id="chaseStatusText" class="text-xl sm:text-2xl font-black uppercase tracking-wide text-yellow-200">ĐANG RƯỢT ĐUỔI ĐÀN GÀ... AI SẼ LÊN BẢNG?!</span>
+            <span class="text-2xl">🐔💨</span>
+        </div>
+    </div>
+
+    <!-- NÚT BẮT ĐẦU BẮT GÀ (BOTTOM CENTER) -->
+    <div id="bottomControls" class="absolute bottom-6 left-0 right-0 z-10 flex flex-col items-center justify-center pointer-events-none px-4">
+        <button id="btnStartChase" onclick="startCatchingSequence()" class="pointer-events-auto btn-cartoon bg-gradient-to-b from-yellow-400 via-orange-500 to-red-500 border-4 border-yellow-200 text-white font-cartoon text-2xl sm:text-4xl font-black px-10 py-4 rounded-full flex items-center gap-4 tracking-wide">
+            <span class="text-3xl sm:text-4xl animate-bounce">🥅</span>
+            <span class="drop-shadow-md">BẮT ĐẦU BẮT GÀ!</span>
+            <span class="text-3xl sm:text-4xl animate-bounce">🐓</span>
+        </button>
+        <p id="bottomHint" class="mt-2 text-xs sm:text-sm font-extrabold text-amber-950 bg-white/80 backdrop-blur px-4 py-1 rounded-full border border-amber-600 shadow">
+            💡 Bấm nút hoặc nhấn phím <b>[SPACE]</b> để thổi còi bắt gà ngẫu nhiên!
+        </p>
+    </div>
+
+    <!-- ==========================================
+         MODAL 1: MÀN HÌNH MỞ ĐẦU (START SCREEN)
+         ========================================== -->
+    <div id="startModal" class="fixed inset-0 z-30 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="wood-panel max-w-2xl w-full rounded-3xl p-6 sm:p-8 text-center relative animate-float">
+            
+            <!-- Huy hiệu trang trí trên đỉnh -->
+            <div class=" -mt-14 mb-3 inline-block wood-header px-8 py-3 rounded-3xl">
+                <span class="text-yellow-300 font-extrabold text-sm sm:text-base uppercase tracking-widest block">Trò Chơi Lớp Học Tương Tác</span>
+            </div>
+
+            <!-- Tên Game Nổi Bật -->
+            <h1 class="font-cartoon text-4xl sm:text-6xl font-black text-amber-400 text-stroke-dark tracking-tight leading-none my-2">
+                BẮT GÀ GỌI TÊN
+            </h1>
+            <h2 class="font-cartoon text-2xl sm:text-3xl font-extrabold text-red-600 text-stroke-white mb-4">
+                🎯 AI SẼ LÊN BẢNG? 🐔
+            </h2>
+
+            <!-- Minh họa vui nhộn -->
+            <div class="bg-gradient-to-b from-sky-200 to-green-200 border-4 border-amber-700 rounded-2xl p-4 my-4 flex items-center justify-around shadow-inner">
+                <div class="text-center">
+                    <div class="text-5xl sm:text-6xl mb-1">🧑‍🌾🥅</div>
+                    <span class="text-xs font-extrabold text-amber-900 bg-amber-200 px-2 py-0.5 rounded-full">Thầy/Cô Cầm Vợt</span>
+                </div>
+                <div class="text-2xl sm:text-4xl font-black text-orange-600 animate-pulse">
+                    🔊 TUÝT!! ➔ 🏃💨
+                </div>
+                <div class="text-center">
+                    <div class="text-5xl sm:text-6xl mb-1">🐓🐥🐔</div>
+                    <span class="text-xs font-extrabold text-amber-900 bg-amber-200 px-2 py-0.5 rounded-full">Đàn Gà Học Sinh</span>
+                </div>
+            </div>
+
+            <p class="text-amber-950 font-bold text-sm sm:text-base mb-6 px-2">
+                Mỗi học sinh là một chú gà đáng yêu đang nhặt thóc trong vườn. Khi tiếng còi vang lên, bác nông dân sẽ cầm vợt chạy đuổi bắt ngẫu nhiên 1 chú gà may mắn lên bảng!
+            </p>
+
+            <!-- Thông tin nhanh lớp đang chọn -->
+            <div class="bg-amber-100 border-2 border-amber-500 rounded-2xl p-3 mb-6 flex flex-wrap items-center justify-between gap-2 text-left">
+                <div>
+                    <span class="text-xs font-bold text-amber-800 uppercase">Lớp đang chọn:</span>
+                    <div id="startModalClassInfo" class="text-lg font-black text-amber-950">Lớp 5A (15 học sinh)</div>
+                </div>
+                <button onclick="openSettingsModal()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold px-4 py-2 rounded-xl text-sm shadow transition flex items-center gap-1.5">
+                    <i class="fas fa-pen-to-square"></i> Đổi Lớp / Sửa Danh Sách
+                </button>
+            </div>
+
+            <!-- Nút Vào Sân Bắt Gà -->
+            <button onclick="enterGameFromStart()" class="w-full sm:w-auto btn-green bg-gradient-to-b from-green-400 to-green-600 border-4 border-green-200 text-white font-cartoon text-2xl sm:text-3xl font-black px-12 py-4 rounded-full hover:brightness-105 transition flex items-center justify-center gap-3 mx-auto">
+                <i class="fas fa-play"></i>
+                <span>VÀO SÂN BẮT GÀ NGAY!</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL 2: CÀI ĐẶT LỚP HỌC & DANH SÁCH HỌC SINH
+         ========================================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="wood-panel max-w-3xl w-full rounded-3xl p-5 sm:p-7 max-h-[92vh] flex flex-col">
+            
+            <!-- Tiêu đề Modal -->
+            <div class="flex items-center justify-between border-b-4 border-amber-700/30 pb-3 mb-4">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl">📋</span>
+                    <div>
+                        <h3 class="font-cartoon text-2xl sm:text-3xl font-black text-amber-900 leading-none">CÀI ĐẶT LỚP HỌC & ĐÀN GÀ</h3>
+                        <p class="text-xs sm:text-sm font-bold text-amber-700">Dữ liệu tự động lưu vào trình duyệt (LocalStorage)</p>
+                    </div>
+                </div>
+                <button onclick="closeSettingsModal()" class="bg-red-500 hover:bg-red-600 text-white w-10 h-10 rounded-2xl font-black text-xl shadow flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Nội dung cuộn -->
+            <div class="overflow-y-auto pr-1 space-y-4 flex-1">
+                
+                <!-- Khu vực Quản lý nhiều Lớp học -->
+                <div class="bg-amber-100/90 border-2 border-amber-500 rounded-2xl p-4">
+                    <label class="block text-sm font-extrabold text-amber-950 uppercase mb-2">
+                        <i class="fas fa-school mr-1 text-amber-700"></i> 1. Chọn Lớp Học Hoặc Tạo Lớp Mới:
+                    </label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="classSelectDropdown" onchange="switchClass(this.value)" class="flex-1 min-w-[160px] bg-white border-2 border-amber-600 rounded-xl px-3 py-2 font-extrabold text-amber-950 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        </select>
+                        <button onclick="showNewClassInput()" class="bg-green-600 hover:bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-sm shadow flex items-center gap-1">
+                            <i class="fas fa-plus"></i> Thêm Lớp
+                        </button>
+                        <button onclick="deleteCurrentClass()" class="bg-red-100 hover:bg-red-200 text-red-700 border border-red-400 font-bold px-3 py-2 rounded-xl text-sm transition flex items-center gap-1">
+                            <i class="fas fa-trash"></i> Xóa Lớp
+                        </button>
+                    </div>
+
+                    <!-- Ô nhập tên lớp mới hoặc đổi tên lớp -->
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-amber-800">Tên lớp hiển thị:</span>
+                        <input id="inputClassName" type="text" placeholder="VD: Lớp 5A1..." class="flex-1 bg-white border-2 border-amber-500 rounded-xl px-3 py-1.5 font-bold text-amber-950 text-sm focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Khu vực Danh sách Họ và Tên Học Sinh -->
+                <div class="bg-amber-100/90 border-2 border-amber-500 rounded-2xl p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <label class="text-sm font-extrabold text-amber-950 uppercase">
+                            <i class="fas fa-list-ol mr-1 text-amber-700"></i> 2. Danh Sách Họ và Tên Học Sinh (Mỗi dòng 1 tên):
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <button onclick="loadSampleStudents()" class="text-xs bg-amber-300 hover:bg-amber-400 text-amber-950 font-extrabold px-2.5 py-1 rounded-lg transition">
+                                <i class="fas fa-wand-magic-sparkles"></i> Danh sách mẫu
+                            </button>
+                            <span id="studentCountBadge" class="text-xs bg-amber-800 text-white font-bold px-2.5 py-1 rounded-lg">0 học sinh</span>
+                        </div>
+                    </div>
+                    <textarea id="textareaStudents" rows="7" oninput="updateStudentCountPreview()" placeholder="Nhập hoặc dán danh sách học sinh vào đây (mỗi dòng 1 học sinh)...&#10;Nguyễn Văn An&#10;Trần Thị Bích&#10;Lê Hoàng Nam" class="w-full bg-white border-2 border-amber-600 rounded-xl p-3 font-bold text-amber-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 leading-relaxed"></textarea>
+                </div>
+
+                <!-- Tùy chọn Chế độ gọi tên -->
+                <div class="bg-amber-100/90 border-2 border-amber-500 rounded-2xl p-4 space-y-3">
+                    <label class="block text-sm font-extrabold text-amber-950 uppercase">
+                        <i class="fas fa-sliders mr-1 text-amber-700"></i> 3. Tùy Chọn Chế Độ Bắt Gà:
+                    </label>
+
+                    <label class="flex items-center justify-between cursor-pointer bg-white p-3 rounded-xl border border-amber-400">
+                        <div>
+                            <div class="font-extrabold text-amber-950 text-sm sm:text-base">Không gọi lặp lại học sinh đã bị bắt trong lượt này</div>
+                            <div class="text-xs font-semibold text-gray-500">Học sinh đã lên bảng sẽ tạm nghỉ cho đến khi bấm "Đặt lại lượt"</div>
+                        </div>
+                        <input id="chkNoRepeat" type="checkbox" checked class="w-6 h-6 accent-orange-600 rounded cursor-pointer">
+                    </label>
+
+                    <label class="flex items-center justify-between cursor-pointer bg-white p-3 rounded-xl border border-amber-400">
+                        <div>
+                            <div class="font-extrabold text-amber-950 text-sm sm:text-base">Hiển thị tên học sinh trên đầu mỗi chú gà</div>
+                            <div class="text-xs font-semibold text-gray-500">Có thể tắt đi để tạo sự hồi hộp bất ngờ khi bắt trúng</div>
+                        </div>
+                        <input id="chkShowNames" type="checkbox" checked class="w-6 h-6 accent-orange-600 rounded cursor-pointer">
+                    </label>
+
+                    <!-- Trạng thái các học sinh đã gọi -->
+                    <div class="flex flex-wrap items-center justify-between bg-amber-200/70 px-3 py-2 rounded-xl text-xs font-bold text-amber-900 gap-2">
+                        <span id="caughtHistoryInfo">Đã bắt trong lượt này: 0 học sinh</span>
+                        <button onclick="resetCaughtStudents(true)" class="bg-white hover:bg-amber-50 text-amber-900 border border-amber-600 px-3 py-1 rounded-lg font-extrabold shadow-sm">
+                            <i class="fas fa-rotate-right mr-1"></i> Đặt lại danh sách đã gọi
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nút Lưu & Áp dụng -->
+            <div class="mt-5 pt-3 border-t-4 border-amber-700/30 flex items-center justify-end gap-3">
+                <button onclick="closeSettingsModal()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-extrabold px-5 py-2.5 rounded-2xl text-sm sm:text-base">
+                    Đóng
+                </button>
+                <button onclick="saveSettingsAndSpawn()" class="btn-green bg-green-500 hover:bg-green-600 text-white font-cartoon font-black px-7 py-2.5 rounded-2xl text-base sm:text-lg flex items-center gap-2">
+                    <i class="fas fa-check-circle"></i>
+                    <span>LƯU & THẢ GÀ RA VƯỜN!</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL 3: KẾT QUẢ BẮT TRÚNG GÀ (WINNER MODAL)
+         ========================================== -->
+    <div id="winnerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+        <div class="wood-panel max-w-xl w-full rounded-3xl p-6 sm:p-8 text-center relative animate-float">
+            
+            <!-- Banner chúc mừng -->
+            <div class="-mt-14 mb-3 inline-block bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-4 border-yellow-300 px-8 py-2.5 rounded-full shadow-xl">
+                <span class="font-cartoon text-white font-black text-lg sm:text-2xl tracking-wider uppercase">
+                    🎉 BẮT TRÚNG GÀ RỒI! 🎉
+                </span>
+            </div>
+
+            <!-- Hình minh họa SVG Chú Gà Nằm Trong Vợt Hài Hước -->
+            <div class="relative w-52 h-44 mx-auto my-2 flex items-center justify-center">
+                <!-- Hào quang xoay phía sau -->
+                <div class="absolute inset-0 bg-yellow-300/50 rounded-full blur-xl animate-pulse"></div>
+                <svg viewBox="0 0 220 180" class="w-full h-full relative z-10 drop-shadow-xl">
+                    <!-- Cán vợt gỗ -->
+                    <line x1="15" y1="155" x2="95" y2="110" stroke="#92400e" stroke-width="14" stroke-linecap="round"/>
+                    <line x1="15" y1="155" x2="95" y2="110" stroke="#d97706" stroke-width="8" stroke-linecap="round"/>
+                    <!-- Túi lưới vợt -->
+                    <path d="M 75 95 C 75 165, 195 165, 195 95 Z" fill="rgba(255,255,255,0.65)" stroke="#0284c7" stroke-width="4"/>
+                    <!-- Đường đan lưới -->
+                    <path d="M 95 100 L 110 145 M 120 100 L 135 150 M 145 100 L 155 148 M 170 100 L 175 138" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
+                    <path d="M 82 118 Q 135 135 188 118 M 92 135 Q 135 150 178 135" stroke="#38bdf8" stroke-width="2" fill="none"/>
+
+                    <!-- Chú gà ngơ ngác nằm trong vợt -->
+                    <g transform="translate(135, 92)">
+                        <!-- Cánh vẫy -->
+                        <ellipse cx="-32" cy="-5" rx="14" ry="8" fill="#fbbf24" stroke="#78350f" stroke-width="3" transform="rotate(-35 -32 -5)"/>
+                        <ellipse cx="32" cy="-5" rx="14" ry="8" fill="#fbbf24" stroke="#78350f" stroke-width="3" transform="rotate(35 32 -5)"/>
+                        <!-- Thân gà -->
+                        <ellipse cx="0" cy="5" rx="30" ry="26" id="winnerChickenBody" fill="#fde047" stroke="#78350f" stroke-width="3.5"/>
+                        <!-- Mào đỏ -->
+                        <path d="M -10 -20 C -14 -34, -2 -34, 0 -22 C 4 -36, 14 -34, 10 -20 C 18 -30, 24 -22, 14 -16 Z" fill="#ef4444" stroke="#78350f" stroke-width="2.5"/>
+                        <!-- Mắt tròn xoe hài hước -->
+                        <circle cx="-10" cy="-4" r="6.5" fill="#ffffff" stroke="#78350f" stroke-width="2.5"/>
+                        <circle cx="-9" cy="-4" r="3" fill="#000000"/>
+                        <circle cx="10" cy="-4" r="6.5" fill="#ffffff" stroke="#78350f" stroke-width="2.5"/>
+                        <circle cx="9" cy="-4" r="3" fill="#000000"/>
+                        <!-- Má hồng -->
+                        <ellipse cx="-18" cy="4" rx="5" ry="3" fill="#f87171" opacity="0.7"/>
+                        <ellipse cx="18" cy="4" rx="5" ry="3" fill="#f87171" opacity="0.7"/>
+                        <!-- Mỏ há kêu -->
+                        <polygon points="-6,2 6,2 0,13" fill="#f97316" stroke="#78350f" stroke-width="2"/>
+                        <!-- Giọt mồ hôi hài hước -->
+                        <path d="M 28 -22 Q 33 -14 28 -10 Q 23 -14 28 -22 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/>
+                    </g>
+
+                    <!-- Vành vợt kim loại đè lên trước -->
+                    <ellipse cx="135" cy="95" rx="62" ry="14" fill="none" stroke="#475569" stroke-width="7"/>
+                    <ellipse cx="135" cy="95" rx="62" ry="14" fill="none" stroke="#94a3b8" stroke-width="3"/>
+                </svg>
+            </div>
+
+            <div class="text-sm sm:text-base font-extrabold text-amber-800 uppercase tracking-wider">
+                Xin mời học sinh có tên sau đây lên bảng làm bài:
+            </div>
+
+            <!-- Bảng tên học sinh chiến thắng -->
+            <div class="my-4 bg-gradient-to-b from-yellow-200 to-amber-300 border-4 border-amber-800 rounded-2xl p-5 shadow-inner">
+                <div id="winnerStudentName" class="font-cartoon text-3xl sm:text-5xl font-black text-red-700 break-words leading-tight drop-shadow-sm">
+                    NGUYỄN VĂN AN
+                </div>
+            </div>
+
+            <!-- Nút đọc lại tên & Tiếp tục -->
+            <div class="flex flex-wrap items-center justify-center gap-3 mt-6">
+                <button onclick="speakWinnerAgain()" class="bg-amber-500 hover:bg-amber-600 border-2 border-amber-800 text-white font-extrabold px-5 py-3 rounded-2xl shadow flex items-center gap-2 transition text-sm sm:text-base">
+                    <i class="fas fa-volume-high"></i> Đọc Lại Tên
+                </button>
+                <button onclick="closeWinnerModal()" class="btn-green bg-gradient-to-b from-green-400 to-green-600 border-2 border-green-200 text-white font-cartoon font-black px-8 py-3 rounded-2xl text-lg sm:text-xl flex items-center gap-2">
+                    <i class="fas fa-check"></i> TIẾP TỤC BẮT GÀ!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HỘP THÔNG BÁO NHỎ (TOAST MESSAGE THAY CHO ALERT) -->
+    <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-amber-900/95 text-yellow-200 border-2 border-yellow-400 px-6 py-3 rounded-2xl shadow-2xl font-extrabold text-sm sm:text-base flex items-center gap-3 transition-all">
+        <i class="fas fa-circle-info text-yellow-400 text-xl"></i>
+        <span id="toastText">Thông báo!</span>
+    </div>
+
+    <!-- ==========================================
+         JAVASCRIPT LOGIC: ÂM THANH, HOẠT CẢNH & GAMEPLAY
+         ========================================== -->
+    <script>
+        /**************************************************************
+         * 1. QUẢN LÝ DỮ LIỆU LỚP HỌC & LOCAL STORAGE
+         **************************************************************/
+        const STORAGE_KEY = 'BAT_GA_GOI_TEN_DATA_V1';
+
+        const DEFAULT_SAMPLE_STUDENTS = [
+            "Nguyễn Minh An",
+            "Trần Ngọc Bảo Châu",
+            "Lê Hoàng Đăng Khoa",
+            "Phạm Gia Hân",
+            "Vũ Tuấn Kiệt",
+            "Đặng Phương Linh",
+            "Bùi Đức Minh",
+            "Hoàng Bảo Ngọc",
+            "Ngô Thiên Phúc",
+            "Đỗ Khánh Quỳnh",
+            "Dương Quốc Thái",
+            "Lý Thanh Trúc"
+        ];
+
+        let appData = {
+            currentClassId: 'class_default',
+            noRepeat: true,
+            showNames: true,
+            soundEnabled: true,
+            classes: {
+                'class_default': {
+                    name: 'Lớp 5A',
+                    students: [...DEFAULT_SAMPLE_STUDENTS],
+                    caught: []
+                },
+                'class_2': {
+                    name: 'Lớp 5B',
+                    students: [
+                        "Nguyễn Hải Đăng",
+                        "Trần Thảo My",
+                        "Lê Minh Khôi",
+                        "Phạm Yến Nhi",
+                        "Hoàng Gia Bảo",
+                        "Võ Trúc Lam",
+                        "Đinh Quốc Khánh",
+                        "Bùi Kim Ngân"
+                    ],
+                    caught: []
+                }
+            }
+        };
+
+        function loadDataFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.classes && Object.keys(parsed.classes).length > 0) {
+                        appData = { ...appData, ...parsed };
+                        if (!appData.classes[appData.currentClassId]) {
+                            appData.currentClassId = Object.keys(appData.classes)[0];
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Không thể đọc localStorage:", e);
+            }
+        }
+
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                console.warn("Không thể lưu localStorage:", e);
+            }
+        }
+
+        function getCurrentClass() {
+            return appData.classes[appData.currentClassId];
+        }
+
+        function showToast(msg, duration = 3000) {
+            const box = document.getElementById('toastBox');
+            const txt = document.getElementById('toastText');
+            txt.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, duration);
+        }
+
+        /**************************************************************
+         * 2. HỆ THỐNG ÂM THANH TỰ TẠO (WEB AUDIO API SYNTHESIZER)
+         * Hoạt động 100% offline không cần file âm thanh ngoài
+         **************************************************************/
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.bgmTimer = null;
+                this.cluckTimer = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            // Tiếng còi thổi "TUÝT!" dõng dạc khi bấm Bắt đầu
+            playWhistle() {
+                if (!appData.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+                const mainGain = this.ctx.createGain();
+
+                // Tạo độ rung hạt bi trong còi (pea whistle)
+                lfo.frequency.value = 42;
+                lfoGain.gain.value = 180;
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc1.frequency);
+
+                osc1.type = 'triangle';
+                osc2.type = 'sine';
+                osc1.frequency.setValueAtTime(2650, now);
+                osc1.frequency.exponentialRampToValueAtTime(2950, now + 0.08);
+                osc1.frequency.setValueAtTime(2880, now + 0.55);
+
+                osc2.frequency.setValueAtTime(2720, now);
+
+                mainGain.gain.setValueAtTime(0.01, now);
+                mainGain.gain.linearRampToValueAtTime(0.35, now + 0.04);
+                mainGain.gain.setValueAtTime(0.35, now + 0.5);
+                mainGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+
+                osc1.connect(mainGain);
+                osc2.connect(mainGain);
+                mainGain.connect(this.ctx.destination);
+
+                lfo.start(now);
+                osc1.start(now);
+                osc2.start(now);
+                lfo.stop(now + 0.7);
+                osc1.stop(now + 0.7);
+                osc2.stop(now + 0.7);
+            }
+
+            // Tiếng gà con kêu "Chít chít" hoặc gà lớn "Cục tác"
+            playChirp(isPanic = false) {
+                if (!appData.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                if (isPanic && Math.random() < 0.45) {
+                    // Tiếng "Cục tác!" hoảng hốt
+                    osc.type = 'sawtooth';
+                    const base = 520 + Math.random() * 250;
+                    osc.frequency.setValueAtTime(base, now);
+                    osc.frequency.exponentialRampToValueAtTime(base * 1.8, now + 0.07);
+                    osc.frequency.exponentialRampToValueAtTime(base * 0.85, now + 0.16);
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.19);
+                } else {
+                    // Tiếng "Chít chít" dễ thương
+                    osc.type = 'sine';
+                    const f1 = 1700 + Math.random() * 700;
+                    osc.frequency.setValueAtTime(f1, now);
+                    osc.frequency.exponentialRampToValueAtTime(f1 * 1.45, now + 0.045);
+                    osc.frequency.exponentialRampToValueAtTime(f1 * 0.9, now + 0.09);
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(isPanic ? 0.12 : 0.05, now + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.11);
+                }
+            }
+
+            // Tiếng vung vợt "Vù!"
+            playSwoosh() {
+                if (!appData.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(650, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+
+                gain.gain.setValueAtTime(0.01, now);
+                gain.gain.linearRampToValueAtTime(0.3, now + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.31);
+            }
+
+            // Nhạc nền 8-bit/Arcade sôi động khi rượt đuổi gà
+            startChaseMusic() {
+                this.stopChaseMusic();
+                if (!appData.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                // Giai điệu vui nhộn tiết tấu nhanh
+                const melody = [
+                    523.25, 659.25, 783.99, 659.25,
+                    880.00, 783.99, 659.25, 587.33,
+                    523.25, 659.25, 783.99, 880.00,
+                    987.77, 880.00, 783.99, 587.33
+                ];
+                let step = 0;
+
+                this.bgmTimer = setInterval(() => {
+                    if (!appData.soundEnabled || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const freq = melody[step % melody.length];
+
+                    // Nốt giai điệu chính
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.11);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+
+                    // Bass dập nhịp chẵn
+                    if (step % 2 === 0) {
+                        const bass = this.ctx.createOscillator();
+                        const bGain = this.ctx.createGain();
+                        bass.type = 'triangle';
+                        bass.frequency.setValueAtTime(freq / 2, now);
+                        bGain.gain.setValueAtTime(0.12, now);
+                        bGain.gain.exponentialRampToValueAtTime(0.005, now + 0.11);
+                        bass.connect(bGain);
+                        bGain.connect(this.ctx.destination);
+                        bass.start(now);
+                        bass.stop(now + 0.12);
+                    }
+
+                    step++;
+                }, 125);
+
+                // Tiếng đàn gà kêu tán loạn khi bị rượt
+                this.cluckTimer = setInterval(() => {
+                    if (Math.random() < 0.85) {
+                        this.playChirp(true);
+                    }
+                }, 190);
+            }
+
+            stopChaseMusic() {
+                if (this.bgmTimer) {
+                    clearInterval(this.bgmTimer);
+                    this.bgmTimer = null;
+                }
+                if (this.cluckTimer) {
+                    clearInterval(this.cluckTimer);
+                    this.cluckTimer = null;
+                }
+            }
+
+            // Nhạc hiệu Chiến thắng (Fanfare) khi bắt được gà
+            playVictoryFanfare() {
+                if (!appData.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const notes = [
+                    { f: 523.25, t: 0.0, d: 0.13 }, // C5
+                    { f: 659.25, t: 0.14, d: 0.13 }, // E5
+                    { f: 783.99, t: 0.28, d: 0.13 }, // G5
+                    { f: 1046.50, t: 0.42, d: 0.45 } // C6
+                ];
+
+                const now = this.ctx.currentTime;
+                notes.forEach(n => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+
+                    gain.gain.setValueAtTime(0.01, now + n.t);
+                    gain.gain.linearRampToValueAtTime(0.28, now + n.t + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d + 0.02);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /**************************************************************
+         * 3. GIỌNG ĐỌC TIẾNG VIỆT (WEB SPEECH API)
+         **************************************************************/
+        let currentWinnerName = "";
+
+        function speakVietnamese(text) {
+            if (!appData.soundEnabled) return;
+            if (!('speechSynthesis' in window)) return;
+
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'vi-VN';
+                utter.rate = 0.98;
+                utter.pitch = 1.08;
+
+                // Ưu tiên chọn giọng tiếng Việt nếu trình duyệt có sẵn
+                const voices = window.speechSynthesis.getVoices();
+                const viVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('vi'));
+                if (viVoice) {
+                    utter.voice = viVoice;
+                }
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                console.warn("SpeechSynthesis error:", e);
+            }
+        }
+
+        function speakWinnerAgain() {
+            if (currentWinnerName) {
+                speakVietnamese(`Xin mời bạn ${currentWinnerName} lên bảng làm bài!`);
+            }
+        }
+
+        // Khởi tạo danh sách giọng đọc sớm
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        /**************************************************************
+         * 4. KHUNG CẢNH SÂN VƯỜN, ĐÀN GÀ & NHÂN VẬT CẦM VỢT (CANVAS)
+         **************************************************************/
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Các trạng thái của trò chơi: 'IDLE' (kiếm mồi), 'CHASING' (rượt đuổi), 'SWOOPING' (vung vợt úp), 'CAUGHT' (đã bắt)
+        let gameState = 'IDLE';
+
+        // Vùng hàng rào sân vườn nơi gà chạy
+        let yardBounds = { minX: 80, maxX: 800, minY: 220, maxY: 600 };
+
+        // Bảng màu gà hoạt hình tươi sáng
+        const CHICKEN_PALETTES = [
+            { body: '#fde047', wing: '#facc15', comb: '#ef4444' }, // Gà vàng óng
+            { body: '#ffffff', wing: '#e2e8f0', comb: '#ef4444' }, // Gà trắng tinh
+            { body: '#fdba74', wing: '#fb923c', comb: '#dc2626' }, // Gà cam mơ
+            { body: '#fca5a5', wing: '#f87171', comb: '#b91c1c' }, // Gà hồng đào
+            { body: '#bae6fd', wing: '#7dd3fc', comb: '#ef4444' }, // Gà xanh ngọc
+            { body: '#fef08a', wing: '#fde047', comb: '#f97316' }  // Gà kem sữa
+        ];
+
+        let chickens = [];
+        let feathers = [];
+        let clouds = [];
+        let flowers = [];
+        let targetChicken = null;
+
+        // Nhân vật bác nông dân / thầy cô cầm vợt
+        let catcher = {
+            x: 150,
+            y: 350,
+            vx: 0,
+            vy: 0,
+            facing: 1,
+            walkCycle: 0,
+            netAngle: -0.4, // Góc giơ vợt
+            targetX: 150,
+            targetY: 350
+        };
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            yardBounds = {
+                minX: Math.max(70, canvas.width * 0.07),
+                maxX: Math.min(canvas.width - 70, canvas.width * 0.93),
+                minY: Math.max(200, canvas.height * 0.33),
+                maxY: Math.min(canvas.height - 115, canvas.height * 0.84)
+            };
+
+            initEnvironmentDecor();
+
+            // Giữ gà và nhân vật trong vùng sân khi đổi kích thước màn hình
+            chickens.forEach(c => {
+                c.x = Math.max(yardBounds.minX, Math.min(yardBounds.maxX, c.x));
+                c.y = Math.max(yardBounds.minY, Math.min(yardBounds.maxY, c.y));
+            });
+            catcher.x = Math.max(yardBounds.minX, Math.min(yardBounds.maxX, catcher.x));
+            catcher.y = Math.max(yardBounds.minY, Math.min(yardBounds.maxY, catcher.y));
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function initEnvironmentDecor() {
+            // Tạo đám mây trôi
+            clouds = [];
+            for (let i = 0; i < 6; i++) {
+                clouds.push({
+                    x: Math.random() * canvas.width,
+                    y: 35 + Math.random() * (canvas.height * 0.14),
+                    scale: 0.65 + Math.random() * 0.6,
+                    speed: 0.25 + Math.random() * 0.35
+                });
+            }
+
+            // Tạo hoa cỏ trên sân
+            flowers = [];
+            const flowerColors = ['#f472b6', '#facc15', '#ffffff', '#fb923c', '#c084fc'];
+            for (let i = 0; i < 28; i++) {
+                flowers.push({
+                    x: 40 + Math.random() * (canvas.width - 80),
+                    y: (canvas.height * 0.30) + Math.random() * (canvas.height * 0.65),
+                    color: flowerColors[i % flowerColors.length],
+                    size: 4 + Math.random() * 4
+                });
+            }
+        }
+
+        // Tạo đàn gà tương ứng với danh sách học sinh chưa bị bắt
+        function spawnChickensFromClass() {
+            const cls = getCurrentClass();
+            if (!cls) return;
+
+            const availableStudents = appData.noRepeat
+                ? cls.students.filter(s => !cls.caught.includes(s))
+                : [...cls.students];
+
+            chickens = availableStudents.map((name, idx) => {
+                const palette = CHICKEN_PALETTES[idx % CHICKEN_PALETTES.length];
+                return {
+                    id: idx,
+                    name: name,
+                    x: yardBounds.minX + Math.random() * (yardBounds.maxX - yardBounds.minX),
+                    y: yardBounds.minY + Math.random() * (yardBounds.maxY - yardBounds.minY),
+                    vx: (Math.random() - 0.5) * 1.4,
+                    vy: (Math.random() - 0.5) * 1.4,
+                    facing: Math.random() < 0.5 ? 1 : -1,
+                    palette: palette,
+                    state: 'WALK', // 'WALK', 'PECK', 'PANIC'
+                    timer: 40 + Math.floor(Math.random() * 90),
+                    peckAngle: 0,
+                    hopPhase: Math.random() * Math.PI * 2,
+                    caught: false
+                };
+            });
+
+            // Đặt bác nông dân cầm vợt đứng chờ bên góc trái sân
+            catcher.x = yardBounds.minX + 45;
+            catcher.y = (yardBounds.minY + yardBounds.maxY) / 2;
+            catcher.facing = 1;
+            catcher.netAngle = -0.5;
+
+            updateHUDCounters();
+        }
+
+        // Tạo hiệu ứng lông gà bay khi chạy tán loạn
+        function spawnFeatherBurst(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                feathers.push({
+                    x: x,
+                    y: y - 15,
+                    vx: (Math.random() - 0.5) * 7,
+                    vy: -2 - Math.random() * 5,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.2,
+                    color: color,
+                    life: 1.0
+                });
+            }
+        }
+
+        /**************************************************************
+         * 5. KỊCH BẢN RƯỢT ĐUỔI & BẮT GÀ (4 - 6 GIÂY KỊCH TÍNH)
+         **************************************************************/
+        function startCatchingSequence() {
+            if (gameState !== 'IDLE') return;
+
+            const cls = getCurrentClass();
+            if (!cls || cls.students.length === 0) {
+                showToast("Danh sách lớp đang trống! Hãy thêm học sinh trong phần Cài Đặt Lớp.");
+                openSettingsModal();
+                return;
+            }
+
+            if (chickens.length === 0) {
+                showToast("Tất cả học sinh trong lớp đã được gọi! Hệ thống tự động đặt lại lượt mới.");
+                resetCaughtStudents(true);
+            }
+
+            if (chickens.length === 0) return;
+
+            // 1. Phát tiếng còi "Tuýt!"
+            sound.playWhistle();
+
+            // 2. Chuyển sang trạng thái rượt đuổi
+            gameState = 'CHASING';
+            document.getElementById('bottomControls').classList.add('hidden');
+            document.getElementById('chaseBanner').classList.remove('hidden');
+            document.getElementById('chaseStatusText').textContent = "TUÝT!! ĐANG RƯỢT ĐUỔI ĐÀN GÀ... AI SẼ LÊN BẢNG?!";
+
+            // Đàn gà hoảng hốt chạy nhanh tán loạn
+            chickens.forEach(c => {
+                c.state = 'PANIC';
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 5.5 + Math.random() * 3.0;
+                c.vx = Math.cos(angle) * speed;
+                c.vy = Math.sin(angle) * speed;
+                spawnFeatherBurst(c.x, c.y, c.palette.body, 3);
+            });
+
+            // 3. Phát nhạc nền rượt đuổi sôi động
+            setTimeout(() => {
+                if (gameState === 'CHASING') {
+                    sound.startChaseMusic();
+                }
+            }, 350);
+
+            // Đổi mục tiêu giả cho bác nông dân chạy vòng quanh sân kịch tính
+            let retargetInterval = setInterval(() => {
+                if (gameState !== 'CHASING') {
+                    clearInterval(retargetInterval);
+                    return;
+                }
+                const randomChick = chickens[Math.floor(Math.random() * chickens.length)];
+                if (randomChick) {
+                    catcher.targetX = randomChick.x;
+                    catcher.targetY = randomChick.y;
+                }
+            }, 450);
+
+            // 4. Sau 4.8 giây rượt đuổi kịch tính, chọn ngẫu nhiên 1 chú gà và vung vợt úp!
+            const chaseDuration = 4800;
+            setTimeout(() => {
+                clearInterval(retargetInterval);
+                if (gameState !== 'CHASING') return;
+
+                // Chọn ngẫu nhiên 1 chú gà may mắn
+                targetChicken = chickens[Math.floor(Math.random() * chickens.length)];
+                gameState = 'SWOOPING';
+                document.getElementById('chaseStatusText').textContent = "🥅 NHẮM MỤC TIÊU... VUNG VỢT BẮT GÀ!!";
+            }, chaseDuration);
+        }
+
+        // Hoàn tất cú úp vợt trúng chú gà
+        function completeCatch(caughtChicken) {
+            gameState = 'CAUGHT';
+            sound.stopChaseMusic();
+            sound.playSwoosh();
+
+            caughtChicken.caught = true;
+            catcher.netAngle = 1.05; // Úp vợt xuống đất
+            spawnFeatherBurst(caughtChicken.x, caughtChicken.y, caughtChicken.palette.body, 18);
+
+            // Lưu vào danh sách đã gọi nếu bật chế độ không lặp lại
+            const cls = getCurrentClass();
+            if (cls && !cls.caught.includes(caughtChicken.name)) {
+                cls.caught.push(caughtChicken.name);
+                saveDataToStorage();
+            }
+
+            // Sau 550ms cho người xem thấy cảnh vợt úp trúng gà trên sân, mở bảng vinh danh
+            setTimeout(() => {
+                document.getElementById('chaseBanner').classList.add('hidden');
+                showWinnerModal(caughtChicken);
+            }, 600);
+        }
+
+        function showWinnerModal(chicken) {
+            currentWinnerName = chicken.name;
+            document.getElementById('winnerStudentName').textContent = chicken.name;
+            document.getElementById('winnerChickenBody').setAttribute('fill', chicken.palette.body);
+            document.getElementById('winnerModal').classList.remove('hidden');
+
+            // Nhạc hiệu chiến thắng & Pháo giấy Confetti
+            sound.playVictoryFanfare();
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 110,
+                    spread: 85,
+                    origin: { y: 0.55 }
+                });
+            }
+
+            // Đọc to rõ ràng tên học sinh bằng tiếng Việt
+            setTimeout(() => {
+                speakVietnamese(`Xin mời bạn ${chicken.name} lên bảng làm bài!`);
+            }, 450);
+
+            updateHUDCounters();
+        }
+
+        function closeWinnerModal() {
+            document.getElementById('winnerModal').classList.add('hidden');
+            document.getElementById('bottomControls').classList.remove('hidden');
+            targetChicken = null;
+            gameState = 'IDLE';
+            spawnChickensFromClass();
+        }
+
+        /**************************************************************
+         * 6. CẬP NHẬT CHUYỂN ĐỘNG & VẼ HOẠT HÌNH TRÊN CANVAS
+         **************************************************************/
+        let lastAmbientChirpTime = 0;
+
+        function updateGamePhysics(timestamp) {
+            // Đám mây trôi nhẹ
+            clouds.forEach(cl => {
+                cl.x += cl.speed;
+                if (cl.x > canvas.width + 120) cl.x = -120;
+            });
+
+            // Lông gà bay
+            for (let i = feathers.length - 1; i >= 0; i--) {
+                const f = feathers[i];
+                f.x += f.vx;
+                f.y += f.vy;
+                f.vy += 0.18;
+                f.rot += f.vRot;
+                f.life -= 0.022;
+                if (f.life <= 0) feathers.splice(i, 1);
+            }
+
+            // Tiếng gà kêu chít chít tự nhiên khi đi kiếm mồi
+            if (gameState === 'IDLE' && chickens.length > 0 && timestamp - lastAmbientChirpTime > 2600) {
+                if (Math.random() < 0.45) {
+                    sound.playChirp(false);
+                }
+                lastAmbientChirpTime = timestamp;
+            }
+
+            // Cập nhật đàn gà
+            chickens.forEach(c => {
+                if (c.caught) return;
+
+                if (gameState === 'IDLE') {
+                    c.timer--;
+                    if (c.timer <= 0) {
+                        // Đổi trạng thái ngẫu nhiên giữa đi bộ và mổ thóc
+                        if (Math.random() < 0.42) {
+                            c.state = 'PECK';
+                            c.vx = 0;
+                            c.vy = 0;
+                            c.timer = 45 + Math.floor(Math.random() * 55);
+                        } else {
+                            c.state = 'WALK';
+                            const angle = Math.random() * Math.PI * 2;
+                            const spd = 0.7 + Math.random() * 1.1;
+                            c.vx = Math.cos(angle) * spd;
+                            c.vy = Math.sin(angle) * spd;
+                            if (Math.abs(c.vx) > 0.1) c.facing = c.vx > 0 ? 1 : -1;
+                            c.timer = 60 + Math.floor(Math.random() * 90);
+                        }
+                    }
+
+                    if (c.state === 'PECK') {
+                        c.peckAngle = Math.sin(timestamp * 0.025 + c.id) * 0.55;
+                    } else {
+                        c.peckAngle = 0;
+                        c.x += c.vx;
+                        c.y += c.vy;
+                        c.hopPhase += 0.16;
+                    }
+                } else if (gameState === 'CHASING' || gameState === 'SWOOPING') {
+                    // Gà chạy tán loạn tránh bác nông dân
+                    c.peckAngle = 0;
+                    c.hopPhase += 0.45;
+
+                    const dx = c.x - catcher.x;
+                    const dy = c.y - catcher.y;
+                    const dist = Math.hypot(dx, dy) || 1;
+
+                    // Nếu bác nông dân đến gần, gà tăng tốc chạy trốn (trừ chú gà đã bị khóa mục tiêu lúc SWOOPING)
+                    if (dist < 190 && !(gameState === 'SWOOPING' && c === targetChicken)) {
+                        c.vx += (dx / dist) * 0.9;
+                        c.vy += (dy / dist) * 0.9;
+                    }
+
+                    // Giới hạn tốc độ chạy của gà
+                    const maxSpd = (gameState === 'SWOOPING' && c === targetChicken) ? 4.2 : 7.8;
+                    const curSpd = Math.hypot(c.vx, c.vy) || 1;
+                    if (curSpd > maxSpd) {
+                        c.vx = (c.vx / curSpd) * maxSpd;
+                        c.vy = (c.vy / curSpd) * maxSpd;
+                    }
+
+                    c.x += c.vx;
+                    c.y += c.vy;
+                    if (Math.abs(c.vx) > 0.2) c.facing = c.vx > 0 ? 1 : -1;
+
+                    // Thỉnh thoảng rớt lông khi chạy
+                    if (Math.random() < 0.03) {
+                        spawnFeatherBurst(c.x, c.y, c.palette.body, 1);
+                    }
+                }
+
+                // Chạm hàng rào thì quay đầu lại
+                if (c.x < yardBounds.minX) { c.x = yardBounds.minX; c.vx = Math.abs(c.vx); c.facing = 1; }
+                if (c.x > yardBounds.maxX) { c.x = yardBounds.maxX; c.vx = -Math.abs(c.vx); c.facing = -1; }
+                if (c.y < yardBounds.minY) { c.y = yardBounds.minY; c.vy = Math.abs(c.vy); }
+                if (c.y > yardBounds.maxY) { c.y = yardBounds.maxY; c.vy = -Math.abs(c.vy); }
+            });
+
+            // Cập nhật chuyển động của Bác nông dân / Thầy cô cầm vợt
+            if (gameState === 'IDLE') {
+                catcher.walkCycle = Math.sin(timestamp * 0.004) * 0.2;
+                catcher.netAngle = -0.45 + Math.sin(timestamp * 0.003) * 0.08;
+            } else if (gameState === 'CHASING') {
+                const dx = catcher.targetX - catcher.x;
+                const dy = catcher.targetY - catcher.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                const speed = 8.5;
+
+                catcher.vx = (dx / dist) * speed;
+                catcher.vy = (dy / dist) * speed;
+                catcher.x += catcher.vx;
+                catcher.y += catcher.vy;
+                if (Math.abs(catcher.vx) > 0.2) catcher.facing = catcher.vx > 0 ? 1 : -1;
+
+                catcher.walkCycle += 0.45;
+                catcher.netAngle = -0.6 + Math.sin(timestamp * 0.025) * 0.45;
+            } else if (gameState === 'SWOOPING' && targetChicken) {
+                const dx = targetChicken.x - catcher.x;
+                const dy = targetChicken.y - catcher.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                const swoopSpeed = 14.5;
+
+                catcher.facing = dx >= 0 ? 1 : -1;
+
+                if (dist <= 65) {
+                    // Đã áp sát chú gà -> Vung vợt úp!
+                    completeCatch(targetChicken);
+                } else {
+                    catcher.x += (dx / dist) * swoopSpeed;
+                    catcher.y += (dy / dist) * swoopSpeed;
+                    catcher.walkCycle += 0.55;
+                    catcher.netAngle = -0.85; // Giơ cao vợt chuẩn bị đập xuống
+                }
+            }
+        }
+
+        // Vẽ toàn bộ khung cảnh sân vườn
+        function drawScene(timestamp) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const horizonY = h * 0.27;
+
+            // 1. Bầu trời xanh tươi sáng
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+            skyGrad.addColorStop(0, '#38bdf8');
+            skyGrad.addColorStop(1, '#bae6fd');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, w, horizonY);
+
+            // Ông mặt trời tỏa nắng góc phải
+            ctx.save();
+            ctx.translate(w - 95, 75);
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 52 + Math.sin(timestamp * 0.004) * 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(0, 0, 36, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Đám mây trắng bồng bềnh
+            clouds.forEach(cl => {
+                ctx.save();
+                ctx.translate(cl.x, cl.y);
+                ctx.scale(cl.scale, cl.scale);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.beginPath();
+                ctx.arc(0, 0, 26, 0, Math.PI * 2);
+                ctx.arc(24, -6, 32, 0, Math.PI * 2);
+                ctx.arc(52, 0, 24, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 2. Đồi cỏ xa xa
+            ctx.fillStyle = '#86efac';
+            ctx.beginPath();
+            ctx.moveTo(0, horizonY);
+            ctx.quadraticCurveTo(w * 0.25, horizonY - 45, w * 0.55, horizonY);
+            ctx.quadraticCurveTo(w * 0.8, horizonY - 35, w, horizonY);
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.fill();
+
+            // 3. Thảm cỏ sân vườn chính
+            const grassGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+            grassGrad.addColorStop(0, '#4ade80');
+            grassGrad.addColorStop(0.6, '#22c55e');
+            grassGrad.addColorStop(1, '#16a34a');
+            ctx.fillStyle = grassGrad;
+            ctx.fillRect(0, horizonY, w, h - horizonY);
+
+            // Đường mòn đất vàng giữa sân
+            ctx.fillStyle = 'rgba(253, 230, 138, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(w * 0.5, h * 0.62, w * 0.36, h * 0.21, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4. Hàng rào gỗ chạy dọc chân trời
+            drawWoodenFence(w, horizonY);
+
+            // 5. Cây xanh & Đống rơm vàng hai bên góc vườn
+            drawCartoonTree(65, horizonY + 15, 1.0);
+            drawCartoonTree(w - 75, horizonY + 20, 1.1);
+            drawHaystack(115, horizonY + 55);
+            drawHaystack(w - 135, horizonY + 62);
+
+            // 6. Hoa cỏ và hạt thóc trên sân
+            flowers.forEach(fl => {
+                ctx.fillStyle = '#15803d';
+                ctx.fillRect(fl.x - 1, fl.y, 2, 6);
+                ctx.fillStyle = fl.color;
+                ctx.beginPath();
+                ctx.arc(fl.x, fl.y, fl.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(fl.x, fl.y, fl.size * 0.45, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 7. Sắp xếp thứ tự vẽ theo trục Y (Depth Sorting) để gà và người có chiều sâu tự nhiên
+            const renderables = [];
+            chickens.forEach(c => {
+                renderables.push({ type: 'CHICKEN', y: c.y, obj: c });
+            });
+            renderables.push({ type: 'CATCHER', y: catcher.y, obj: catcher });
+            renderables.sort((a, b) => a.y - b.y);
+
+            renderables.forEach(item => {
+                if (item.type === 'CHICKEN') {
+                    drawChicken(item.obj, timestamp);
+                } else {
+                    drawCatcher(item.obj, timestamp);
+                }
+            });
+
+            // 8. Vẽ lông gà tung bay
+            feathers.forEach(f => {
+                ctx.save();
+                ctx.translate(f.x, f.y);
+                ctx.rotate(f.rot);
+                ctx.globalAlpha = Math.max(0, f.life);
+                ctx.fillStyle = f.color;
+                ctx.strokeStyle = '#78350f';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 8, 3.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+        }
+
+        function drawWoodenFence(w, horizonY) {
+            const postWidth = 18;
+            const postHeight = 52;
+            const gap = 46;
+
+            // Thanh ngang hàng rào
+            ctx.fillStyle = '#b45309';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 2.5;
+            ctx.fillRect(0, horizonY - 34, w, 10);
+            ctx.strokeRect(0, horizonY - 34, w, 10);
+            ctx.fillRect(0, horizonY - 16, w, 10);
+            ctx.strokeRect(0, horizonY - 16, w, 10);
+
+            // Các cọc gỗ nhọn
+            for (let x = 15; x < w; x += gap) {
+                ctx.fillStyle = '#d97706';
+                ctx.beginPath();
+                ctx.moveTo(x, horizonY);
+                ctx.lineTo(x, horizonY - postHeight + 12);
+                ctx.lineTo(x + postWidth / 2, horizonY - postHeight);
+                ctx.lineTo(x + postWidth, horizonY - postHeight + 12);
+                ctx.lineTo(x + postWidth, horizonY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+
+        function drawCartoonTree(x, y, scale) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            // Thân cây
+            ctx.fillStyle = '#92400e';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-14, -65, 28, 70, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Tán lá tròn xoe
+            ctx.fillStyle = '#16a34a';
+            ctx.beginPath();
+            ctx.arc(-28, -75, 34, 0, Math.PI * 2);
+            ctx.arc(28, -75, 34, 0, Math.PI * 2);
+            ctx.arc(0, -102, 42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(-18, -82, 26, 0, Math.PI * 2);
+            ctx.arc(18, -82, 26, 0, Math.PI * 2);
+            ctx.arc(0, -105, 34, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawHaystack(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Bóng đổ
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            ctx.beginPath();
+            ctx.ellipse(0, 12, 46, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Đống rơm vàng
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#854d0e';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-42, 10);
+            ctx.quadraticCurveTo(-38, -38, 0, -42);
+            ctx.quadraticCurveTo(38, -38, 42, 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Sợi rơm trang trí
+            ctx.strokeStyle = '#ca8a04';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-18, -15); ctx.lineTo(-8, -5);
+            ctx.moveTo(12, -22); ctx.lineTo(22, -10);
+            ctx.moveTo(-5, 2); ctx.lineTo(10, 4);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Vẽ chú gà hoạt hình kèm tên học sinh
+        function drawChicken(c, timestamp) {
+            ctx.save();
+            ctx.translate(c.x, c.y);
+
+            // Bóng dưới chân gà
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(0, 16, 18, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Độ nảy khi đi hoặc chạy
+            const hopY = (c.state === 'PECK') ? 0 : Math.abs(Math.sin(c.hopPhase)) * (c.state === 'PANIC' ? 11 : 4);
+
+            ctx.save();
+            ctx.translate(0, -hopY);
+            ctx.scale(c.facing, 1);
+            ctx.rotate(c.peckAngle);
+
+            // Chân gà chạy
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 3;
+            const legSwing = (c.state === 'PECK') ? 0 : Math.sin(c.hopPhase * 1.5) * 6;
+            ctx.beginPath();
+            ctx.moveTo(-4, 10); ctx.lineTo(-4 + legSwing, 18);
+            ctx.moveTo(4, 10); ctx.lineTo(4 - legSwing, 18);
+            ctx.stroke();
+
+            // Đuôi gà
+            ctx.fillStyle = c.palette.wing;
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-14, -2);
+            ctx.quadraticCurveTo(-28, -16, -22, -2);
+            ctx.quadraticCurveTo(-29, -8, -18, 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Thân gà tròn trĩnh
+            ctx.fillStyle = c.palette.body;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 19, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Đầu gà
+            ctx.beginPath();
+            ctx.arc(11, -11, 11.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Mào gà đỏ trên đỉnh đầu
+            ctx.fillStyle = c.palette.comb;
+            ctx.beginPath();
+            ctx.arc(8, -23, 4.5, 0, Math.PI * 2);
+            ctx.arc(13, -24, 5, 0, Math.PI * 2);
+            ctx.arc(18, -21, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Mỏ gà vàng cam
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(21, -14);
+            ctx.lineTo(30, -10);
+            ctx.lineTo(21, -6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Mắt gà (Mở to tròn xoe khi chạy trốn)
+            if (c.state === 'PANIC') {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(15, -13, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(16, -13, 2, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = '#1c1917';
+                ctx.beginPath();
+                ctx.arc(15, -13, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(15.8, -13.8, 0.9, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Cánh gà vẫy
+            const wingFlap = (c.state === 'PANIC') ? Math.sin(timestamp * 0.05 + c.id) * 0.65 : 0;
+            ctx.save();
+            ctx.translate(-2, 0);
+            ctx.rotate(wingFlap);
+            ctx.fillStyle = c.palette.wing;
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 10, 6.5, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+
+            // Biểu tượng giọt mồ hôi khi bị rượt đuổi
+            if (c.state === 'PANIC') {
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(-14, -26 - hopY, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Nhãn tên học sinh phía trên chú gà (tùy cài đặt)
+            if (appData.showNames) {
+                ctx.font = '800 13px "Nunito", sans-serif';
+                const textWidth = ctx.measureText(c.name).width;
+                const padX = 8;
+                const boxW = textWidth + padX * 2;
+                const boxH = 22;
+                const boxY = -46 - hopY;
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.strokeStyle = '#b45309';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(-boxW / 2, boxY, boxW, boxH, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#451a03';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(c.name, 0, boxY + boxH / 2 + 0.5);
+            }
+
+            ctx.restore();
+        }
+
+        // Vẽ nhân vật Bác nông dân / Thầy cô cầm vợt bắt gà
+        function drawCatcher(p, timestamp) {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+
+            // Bóng đổ dưới chân
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
+            ctx.beginPath();
+            ctx.ellipse(0, 26, 26, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const isRunning = (gameState === 'CHASING' || gameState === 'SWOOPING');
+            const bounce = isRunning ? Math.abs(Math.sin(p.walkCycle)) * 10 : Math.sin(timestamp * 0.005) * 2;
+
+            ctx.save();
+            ctx.translate(0, -bounce);
+            ctx.scale(p.facing, 1);
+
+            // Hai chân chạy năng động
+            const legAngle = isRunning ? Math.sin(p.walkCycle) * 14 : 0;
+            ctx.strokeStyle = '#1e3a8a';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-7, 8); ctx.lineTo(-7 - legAngle, 25);
+            ctx.moveTo(7, 8); ctx.lineTo(7 + legAngle, 25);
+            ctx.stroke();
+
+            // Thân áo yếm nông trại vui nhộn
+            ctx.fillStyle = '#ef4444';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-18, -26, 36, 36, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            // Yếm xanh denim
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath();
+            ctx.roundRect(-14, -12, 28, 22, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Đầu nhân vật
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(0, -42, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Mắt & Nụ cười hào hứng
+            ctx.fillStyle = '#1c1917';
+            ctx.beginPath();
+            ctx.arc(7, -44, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#9a3412';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(6, -37, 5, 0.1, Math.PI - 0.1);
+            ctx.stroke();
+
+            // Chiếc mũ rơm vàng rộng vành
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(0, -54, 28, 7, -0.08, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, -56, 15, Math.PI, 0);
+            ctx.fill();
+            ctx.stroke();
+
+            // Dải ruy-băng đỏ trên mũ
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(-14, -58, 28, 4);
+
+            // Cánh tay cầm chiếc vợt bắt gà
+            ctx.save();
+            ctx.translate(8, -16);
+            ctx.rotate(p.netAngle);
+
+            // Cán vợt dài
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(-8, 5);
+            ctx.lineTo(58, -18);
+            ctx.stroke();
+
+            // Túi lưới vợt
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(68, -5, 24, 0, Math.PI);
+            ctx.fill();
+            ctx.stroke();
+
+            // Đường gân lưới
+            ctx.beginPath();
+            ctx.moveTo(54, -5); ctx.lineTo(58, 16);
+            ctx.moveTo(68, -5); ctx.lineTo(68, 19);
+            ctx.moveTo(82, -5); ctx.lineTo(78, 16);
+            ctx.stroke();
+
+            // Vành vợt
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(68, -5, 24, 7, -0.15, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.restore();
+            ctx.restore();
+            ctx.restore();
+        }
+
+        // Vòng lặp hoạt hình chính (Animation Loop)
+        function animateLoop(timestamp) {
+            updateGamePhysics(timestamp || 0);
+            drawScene(timestamp || 0);
+            requestAnimationFrame(animateLoop);
+        }
+
+        /**************************************************************
+         * 7. ĐIỀU KHIỂN GIAO DIỆN & MODAL CÀI ĐẶT
+         **************************************************************/
+        function updateHUDCounters() {
+            const cls = getCurrentClass();
+            if (!cls) return;
+
+            const total = cls.students.length;
+            const remaining = appData.noRepeat
+                ? cls.students.filter(s => !cls.caught.includes(s)).length
+                : total;
+
+            document.getElementById('hudClassName').textContent = cls.name;
+            document.getElementById('hudRemainingCount').textContent = remaining;
+            document.getElementById('hudTotalCount').textContent = total;
+            document.getElementById('startModalClassInfo').textContent = `${cls.name} (${total} học sinh)`;
+
+            // Cập nhật trạng thái nút Hiện tên gà
+            const iconNames = document.getElementById('iconToggleNames');
+            const textNames = document.getElementById('textToggleNames');
+            if (appData.showNames) {
+                iconNames.className = 'fas fa-eye text-amber-600';
+                textNames.textContent = 'Hiện tên gà';
+            } else {
+                iconNames.className = 'fas fa-eye-slash text-gray-500';
+                textNames.textContent = 'Ẩn tên gà';
+            }
+
+            // Cập nhật nút Âm thanh
+            const iconSound = document.getElementById('iconSound');
+            const btnSound = document.getElementById('btnSound');
+            if (appData.soundEnabled) {
+                iconSound.className = 'fas fa-volume-high';
+                btnSound.classList.replace('bg-gray-500', 'bg-amber-500');
+            } else {
+                iconSound.className = 'fas fa-volume-xmark';
+                btnSound.classList.replace('bg-amber-500', 'bg-gray-500');
+            }
+        }
+
+        function openStartModal() {
+            updateHUDCounters();
+            document.getElementById('startModal').classList.remove('hidden');
+        }
+
+        function enterGameFromStart() {
+            sound.init();
+            document.getElementById('startModal').classList.add('hidden');
+        }
+
+        function toggleShowNames() {
+            appData.showNames = !appData.showNames;
+            saveDataToStorage();
+            updateHUDCounters();
+        }
+
+        function toggleSound() {
+            appData.soundEnabled = !appData.soundEnabled;
+            if (!appData.soundEnabled) {
+                sound.stopChaseMusic();
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            }
+            saveDataToStorage();
+            updateHUDCounters();
+        }
+
+        function resetCaughtStudents(silent = false) {
+            const cls = getCurrentClass();
+            if (!cls) return;
+            cls.caught = [];
+            saveDataToStorage();
+            spawnChickensFromClass();
+            updateCaughtHistoryInSettings();
+            if (!silent) {
+                showToast(`Đã đặt lại danh sách! Cả ${cls.students.length} chú gà của ${cls.name} đã ra sân.`);
+            }
+        }
+
+        // Quản lý Modal Cài đặt Lớp & Học sinh
+        function openSettingsModal() {
+            populateClassDropdown();
+            loadCurrentClassIntoForm();
+            document.getElementById('chkNoRepeat').checked = appData.noRepeat;
+            document.getElementById('chkShowNames').checked = appData.showNames;
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function populateClassDropdown() {
+            const select = document.getElementById('classSelectDropdown');
+            select.innerHTML = '';
+            Object.keys(appData.classes).forEach(id => {
+                const opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = `${appData.classes[id].name} (${appData.classes[id].students.length} HS)`;
+                if (id === appData.currentClassId) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        function loadCurrentClassIntoForm() {
+            const cls = getCurrentClass();
+            if (!cls) return;
+            document.getElementById('inputClassName').value = cls.name;
+            document.getElementById('textareaStudents').value = cls.students.join('\n');
+            updateStudentCountPreview();
+            updateCaughtHistoryInSettings();
+        }
+
+        function updateStudentCountPreview() {
+            const raw = document.getElementById('textareaStudents').value;
+            const list = raw.split('\n').map(s => s.trim()).filter(Boolean);
+            document.getElementById('studentCountBadge').textContent = `${list.length} học sinh`;
+        }
+
+        function updateCaughtHistoryInSettings() {
+            const cls = getCurrentClass();
+            if (!cls) return;
+            document.getElementById('caughtHistoryInfo').textContent =
+                `Đã bắt trong lượt này: ${cls.caught.length} / ${cls.students.length} học sinh`;
+        }
+
+        function switchClass(classId) {
+            saveCurrentFormToMemory();
+            appData.currentClassId = classId;
+            saveDataToStorage();
+            loadCurrentClassIntoForm();
+            spawnChickensFromClass();
+        }
+
+        function showNewClassInput() {
+            saveCurrentFormToMemory();
+            const newId = 'class_' + Date.now();
+            const classCount = Object.keys(appData.classes).length + 1;
+            appData.classes[newId] = {
+                name: `Lớp Mới ${classCount}`,
+                students: [...DEFAULT_SAMPLE_STUDENTS],
+                caught: []
+            };
+            appData.currentClassId = newId;
+            saveDataToStorage();
+            populateClassDropdown();
+            loadCurrentClassIntoForm();
+            showToast("Đã tạo lớp học mới! Hãy đặt tên lớp và dán danh sách học sinh.");
+        }
+
+        function deleteCurrentClass() {
+            const keys = Object.keys(appData.classes);
+            if (keys.length <= 1) {
+                showToast("Cần giữ lại ít nhất 1 lớp học!");
+                return;
+            }
+            const deletedName = getCurrentClass().name;
+            delete appData.classes[appData.currentClassId];
+            appData.currentClassId = Object.keys(appData.classes)[0];
+            saveDataToStorage();
+            populateClassDropdown();
+            loadCurrentClassIntoForm();
+            spawnChickensFromClass();
+            showToast(`Đã xóa ${deletedName}.`);
+        }
+
+        function loadSampleStudents() {
+            document.getElementById('textareaStudents').value = DEFAULT_SAMPLE_STUDENTS.join('\n');
+            updateStudentCountPreview();
+            showToast("Đã nạp danh sách học sinh mẫu!");
+        }
+
+        function saveCurrentFormToMemory() {
+            const cls = getCurrentClass();
+            if (!cls) return;
+            const nameVal = document.getElementById('inputClassName').value.trim() || 'Lớp Học';
+            const rawStudents = document.getElementById('textareaStudents').value;
+            const students = rawStudents.split('\n').map(s => s.trim()).filter(Boolean);
+
+            cls.name = nameVal;
+            cls.students = students;
+            cls.caught = cls.caught.filter(c => students.includes(c));
+
+            appData.noRepeat = document.getElementById('chkNoRepeat').checked;
+            appData.showNames = document.getElementById('chkShowNames').checked;
+        }
+
+        function saveSettingsAndSpawn() {
+            saveCurrentFormToMemory();
+            saveDataToStorage();
+            populateClassDropdown();
+            spawnChickensFromClass();
+            closeSettingsModal();
+            showToast(`Đã lưu cài đặt ${getCurrentClass().name} và thả đàn gà ra sân!`);
+        }
+
+        // Phím tắt [SPACE] để bắt đầu bắt gà nhanh trên lớp
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                const startOpen = !document.getElementById('startModal').classList.contains('hidden');
+                const settingsOpen = !document.getElementById('settingsModal').classList.contains('hidden');
+                const winnerOpen = !document.getElementById('winnerModal').classList.contains('hidden');
+
+                if (!startOpen && !settingsOpen && !winnerOpen && gameState === 'IDLE') {
+                    e.preventDefault();
+                    startCatchingSequence();
+                } else if (winnerOpen) {
+                    e.preventDefault();
+                    closeWinnerModal();
+                }
+            }
+        });
+
+        // Tương tác nhấp chuột vào chú gà trên sân: chú gà kêu "chít chít" và nhảy lên vui nhộn
+        canvas.addEventListener('pointerdown', (e) => {
+            if (gameState !== 'IDLE') return;
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+
+            chickens.forEach(c => {
+                const dist = Math.hypot(mx - c.x, my - c.y);
+                if (dist < 38) {
+                    sound.playChirp(true);
+                    c.state = 'WALK';
+                    c.vx = (Math.random() - 0.5) * 5;
+                    c.vy = (Math.random() - 0.5) * 5;
+                    c.facing = c.vx >= 0 ? 1 : -1;
+                    spawnFeatherBurst(c.x, c.y, c.palette.body, 4);
+                }
+            });
+        });
+
+        // Khởi động toàn bộ trò chơi khi tải trang
+        window.onload = function () {
+            loadDataFromStorage();
+            resizeCanvas();
+            spawnChickensFromClass();
+            animateLoop(0);
+        };
+    </script>
+</body>
+</html>
